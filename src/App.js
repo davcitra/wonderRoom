@@ -1,14 +1,13 @@
-// import * as THREE from "three";
-import * as THREE from 'three/build/three.cjs';
-// import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import FloorTexture from "./FloorTexture.js";
 import Button3D from "./Button3D.js";
 import FbxAnimation from "./FbxAnimation.js";
+import RemoteControl from "./RemoteControl.js";
 
 export default class App {
   constructor() {
+    this.readUrlParams();
     this.createScene();
     this.createCamera();
     this.createRenderer();
@@ -16,6 +15,7 @@ export default class App {
     this.createFloor();
     this.createButtons();
     this.createAnimations();
+    this.createRemoteControl();
     this.lastFrame = performance.now();
     this.createLights();
     this.createControls();
@@ -24,9 +24,34 @@ export default class App {
     this.startAnimation();
   }
 
+  readUrlParams() {
+    // Lecture du paramètre ?color=... comme identifiant unique de la scène.
+    const themes = {
+      orange: { background: "#ead1bc", floor: "#c46d3b" },
+      pink: { background: "#e8cad7", floor: "#b85c84" },
+      green: { background: "#c5dbc4", floor: "#568f5b" },
+    };
+    const params = new URLSearchParams(window.location.search);
+    let color = params.get("color")?.toLowerCase();
+
+    // Si aucune couleur valide n'est présente dans l'URL, on en ajoute une automatiquement.
+    if (!Object.hasOwn(themes, color)) {
+      const colors = Object.keys(themes);
+      color = colors[Math.floor(Math.random() * colors.length)];
+      params.set("color", color);
+      window.history.replaceState(null, "", `?${params.toString()}`);
+    }
+
+    this.sceneId = color;
+    this.userName = params.get("name") || "ecal-mid2";
+    this.theme = themes[color];
+  }
+
   createScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#b6cbd6");
+    this.scene.background = new THREE.Color(this.theme.background);
+    document.documentElement.style.backgroundColor = this.theme.background;
+    document.body.style.backgroundColor = this.theme.background;
   }
 
   createCamera() {
@@ -44,11 +69,11 @@ export default class App {
   }
 
   createStations() {
-    // Chaque station associe un bouton coloré à son animation FBX placée devant lui.
+    // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
     const configs = [
-      { color: "#e88b35", x: -1.7, file: "frixion2.glb" }, // orange
-      { color: "#f078a8", x: 0, file: "frixion2 copie.glb" }, // rose
-      { color: "#7ec96a", x: 1.7, file: "casquwe.glb" }, // vert
+      { id: "orange", color: "#e88b35", x: -1.7, file: "casquwe.glb" },
+      { id: "pink", color: "#f078a8", x: 0, file: "frixion2 copie.glb" },
+      { id: "green", color: "#7ec96a", x: 1.7, file: "frixion2.glb" },
     ];
     this.stations = configs.map((config) => ({
       ...config,
@@ -68,7 +93,7 @@ export default class App {
       this.renderer.capabilities.getMaxAnisotropy(),
     );
     const material = new THREE.MeshStandardMaterial({
-      color: "#5b80b5",
+      color: this.theme.floor,
       map: this.floorTexture,
       bumpMap: this.floorTexture,
       bumpScale: 0.025,
@@ -116,6 +141,13 @@ export default class App {
     }
   }
 
+  createRemoteControl() {
+    this.remoteControl = new RemoteControl(this.sceneId, this.userName);
+    this.remoteControl.listen((connections) => {
+      this.handleRemoteUpdate(connections);
+    });
+  }
+
   createLights() {
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
     const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
@@ -155,7 +187,32 @@ export default class App {
     console.log("Button clicked", event.detail);
     const station = this.stations.find((s) => s.button === event.detail.button);
     if (!station) return;
-    station.animation.setPlaying(event.detail.active);
+
+    // Comportement par défaut commenté : l'animation locale n'est plus lancée directement.
+    // station.animation.setPlaying(event.detail.active);
+
+    this.remoteControl.send(station.id, event.detail.active);
+  }
+
+  handleRemoteUpdate(connections) {
+    const ownConnections = this.sceneId ? connections[this.sceneId] : null;
+
+    for (const station of this.stations) {
+      // En mode toggle, garder chaque bouton synchronisé avec son entrée Firebase.
+      if (this.sceneId && station.button.mode === "toggle") {
+        station.button.active =
+          ownConnections?.[station.id]?.position === "down";
+      }
+
+      // Si la scène `station.id` maintient son bouton `this.sceneId` enfoncé,
+      // l'animation de la couleur `station.id` s'active sur notre plateforme.
+      const senderCommand = this.sceneId
+        ? connections[station.id]?.[this.sceneId]
+        : null;
+      const shouldPlay = senderCommand?.position === "down";
+
+      station.animation.setPlaying(shouldPlay);
+    }
   }
 
   updateAnimations() {
@@ -196,6 +253,7 @@ export default class App {
   dispose() {
     window.removeEventListener("resize", this.onResize);
     this.renderer.setAnimationLoop(null);
+    this.remoteControl.dispose();
     this.controls.dispose();
     for (const station of this.stations) {
       station.button.removeEventListener("button-click", this.onButtonClick);

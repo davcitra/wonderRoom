@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+// gltf2 loader is used for .glb files
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
 
 export default class FbxAnimation {
-  constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 0.01 }) {
+  constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1 }) {
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
     this.mixer = null;
@@ -10,7 +13,8 @@ export default class FbxAnimation {
     this.playing = false;
     this.disposed = false;
 
-    new FBXLoader().setPath(path).load(file, (object) => {
+    new GLTFLoader().setPath(path).load(file, (gltf) => {
+      const object = gltf.scene;
       // Mixamo exporte en centimètres : 0.01 ramène ~180 cm à 1,8 unité sur la dalle.
       object.scale.setScalar(scale);
       object.traverse((child) => {
@@ -26,7 +30,7 @@ export default class FbxAnimation {
         return;
       }
 
-      const clip = object.animations.find((item) => item.tracks.length > 0);
+      const clip = gltf.animations.find((item) => item.tracks.length > 0);
       if (clip) {
         this.mixer = new THREE.AnimationMixer(object);
         this.action = this.mixer.clipAction(clip);
@@ -36,6 +40,33 @@ export default class FbxAnimation {
         this.mixer.update(0);
       }
     });
+
+  //   new FBXLoader().setPath(path).load(file, (object) => {
+  //     // Mixamo exporte en centimètres : 0.01 ramène ~180 cm à 1,8 unité sur la dalle.
+  //     object.scale.setScalar(scale);
+  //     object.traverse((child) => {
+  //       if (!child.isMesh) return;
+  //       child.castShadow = true;
+  //       child.receiveShadow = true;
+  //       if (color) child.material.color.set(color);
+  //     });
+  //     this.group.add(object);
+
+  //     if (this.disposed) {
+  //       this.dispose();
+  //       return;
+  //     }
+
+  //     const clip = object.animations.find((item) => item.tracks.length > 0);
+  //     if (clip) {
+  //       this.mixer = new THREE.AnimationMixer(object);
+  //       this.action = this.mixer.clipAction(clip);
+  //       this.action.play();
+  //       this.action.paused = !this.playing;
+  //       // Appliquer la première image évite d'afficher la pose en T avant le clic.
+  //       this.mixer.update(0);
+  //     }
+  //   });
   }
 
   setPlaying(playing) {

@@ -5,7 +5,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 
 export default class FbxAnimation {
-  constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1 }) {
+  // reverse: true  = the animation plays once to its end, and plays BACKWARDS to its start when stopped.
+  // reverse: false = old behavior: the animation loops, and just pauses where it is when stopped.
+  constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1, reverse = true }) {
+    this.reverse = reverse;
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
     this.mixer = null;
@@ -34,6 +37,10 @@ export default class FbxAnimation {
       if (clip) {
         this.mixer = new THREE.AnimationMixer(object);
         this.action = this.mixer.clipAction(clip);
+        if (this.reverse) {
+          this.action.setLoop(THREE.LoopOnce, 1);
+          this.action.clampWhenFinished = true; // stay on the last frame instead of resetting
+        }
         this.action.play();
         this.action.paused = !this.playing;
         // Appliquer la première image évite d'afficher la pose en T avant le clic.
@@ -69,13 +76,37 @@ export default class FbxAnimation {
   //   });
   }
 
+  // Old version (pause only):
+  // setPlaying(playing) {
+  //   this.playing = playing;
+  //   if (this.action) this.action.paused = !playing;
+  // }
+
   setPlaying(playing) {
     this.playing = playing;
-    if (this.action) this.action.paused = !playing;
+    if (!this.action) return;
+
+    if (this.reverse) {
+      // Forward when playing, backward to the start when stopped.
+      this.action.timeScale = playing ? 1 : -1;
+      this.action.paused = false;
+      this.action.play();
+    } else {
+      this.action.paused = !playing;
+    }
   }
 
+  // Old version (only updated while playing):
+  // update(delta) {
+  //   if (this.mixer && this.playing) {
+  //     this.mixer.update(delta);
+  //   }
+  // }
+
   update(delta) {
-    if (this.mixer && this.playing) {
+    if (!this.mixer) return;
+    // In reverse mode the mixer must keep running when stopped, so it can rewind.
+    if (this.reverse || this.playing) {
       this.mixer.update(delta);
     }
   }

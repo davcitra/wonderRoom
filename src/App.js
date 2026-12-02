@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import FloorTexture from "./FloorTexture.js";
+// import FloorTexture from "./FloorTexture.js"; // floor hidden, see createFloor()
 import Button3D from "./Button3D.js";
 import ModelButton from "./ModelButton.js";
 import FbxAnimation from "./FbxAnimation.js";
@@ -33,6 +33,9 @@ export default class App {
       orange: { background: "#000000", floor: "#000000" },
       pink: { background: "#000000", floor: "#000000" },
       green: { background: "#000000", floor: "#000000" },
+      blue: { background: "#000000", floor: "#000000" },
+      black: { background: "#000000", floor: "#000000" },
+      red: { background: "#000000", floor: "#000000" },
     };
     const params = new URLSearchParams(window.location.search);
     let color = params.get("color")?.toLowerCase();
@@ -84,33 +87,48 @@ export default class App {
     // - buttonPosition: where the button's origin goes. buttonRotation: degrees around the vertical axis.
     // - objectFile: .glb of the animated object, placed exactly as in Blender.
     const configs = [
-      {
-        id: "orange", //orangebasket
-        color: "#dc7438",
-        buttonFile: null, // e.g. "bouton-orange.glb"
-        buttonPosition: { x: 0, y: 0, z: -2.1 },
-        buttonRotation: 0,
-        objectFile: "casquwe.glb",
-      },
-      {
-        id: "pink", //conefleur
-        color: "#f078a8",
-        buttonFile: null, // e.g. "bouton-pink.glb"
-        buttonPosition: { x: 0, y: 0, z: -2.1 },
-        buttonRotation: 0,
-        objectFile: "frixion2.glb",
-      },
+      // {
+      //   id: "orange", //orangebasket
+      //   color: "#dc743800",
+      //   buttonFile: "boutonorange.glb", // e.g. "bouton-orange.glb"
+      //   buttonPosition: { x: 0, y: 0, z:0 },
+      //   buttonRotation: 0,
+      //   objectFile: "casque.glb",
+      // },
+      // {
+      //   id: "pink", //conefleur
+      //   color: "#f078a8",
+      //   buttonFile: null, // e.g. "bouton-pink.glb"
+      //   buttonPosition: { x: 2, y: 0, z: -2.1 },
+      //   buttonRotation: 0,
+      //   objectFile: null,
+      // },
       {
         id: "green", //casquesafran
         color: "#7ec96a",
         buttonFile: null, // e.g. "bouton-green.glb"
-        buttonPosition: { x: 0, y: 0, z: -2.1 },
+        buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
-        objectFile: "frixiontexture.glb",
+        objectFile: "casque.glb",
       },
-      // { id: "blue", color: "#6a73c9", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //stylochelou
-      // { id: "red", color: "#851515", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //raisin
-      // { id: "black", color: "#000000", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //fumée
+      { id: "blue", //frixion
+        color: "#6a73c9",
+        buttonFile: "boutonbleu.glb", 
+        buttonPosition: { x: 0, y: 0, z: 0 }, 
+        buttonRotation: 0, objectFile: "frixiontexture.glb" }, //stylochelou
+      // { id: "red", //raisin
+      //   color: "#851515",
+      //   buttonFile: null,
+      //   buttonPosition: { x: 4, y: 0, z: -2.1 },
+      //   buttonRotation: 0,
+      //   objectFile: null, }, 
+      // { id: "black", //fumée
+      //   color: "#000000",
+      //   buttonFile: null,
+      //   buttonPosition: { x: 0, y: 0, z: -2.1 },
+      //   buttonRotation: 0,
+      //   objectFile: null,
+      // }, 
     ];
     this.stations = configs.map((config) => ({
       ...config,
@@ -126,25 +144,29 @@ export default class App {
     this.floorSize = sizeX;
     this.floorThickness = thickness;
 
-    const geometry = new THREE.BoxGeometry(sizeX, thickness, sizeY);
-    this.floorTexture = new FloorTexture(
-      this.renderer.capabilities.getMaxAnisotropy(),
-    );
-    const material = new THREE.MeshStandardMaterial({
-      color: this.theme.floor,
-      map: this.floorTexture,
-      bumpMap: this.floorTexture,
-      bumpScale: 0.025,
-      roughness: 0.95,
-      metalness: 0,
-    });
+    // Floor hidden: the sizes above are kept because the buttons use this.floorThickness.
+    // Uncomment the lines below to show the floor again
+    // (and the 3 floor lines in dispose() + the FloorTexture import at the top).
 
-    this.floor = new THREE.Mesh(geometry, material);
-    // La face supérieure reste à y = 0, quelle que soit l'épaisseur.
-    this.floor.position.x = -5;
-    this.floor.position.y = -(thickness / 2)-0.15;
-    this.floor.receiveShadow = true;
-    this.scene.add(this.floor);
+    // const geometry = new THREE.BoxGeometry(sizeX, thickness, sizeY);
+    // this.floorTexture = new FloorTexture(
+    //   this.renderer.capabilities.getMaxAnisotropy(),
+    // );
+    // const material = new THREE.MeshStandardMaterial({
+    //   color: this.theme.floor,
+    //   map: this.floorTexture,
+    //   bumpMap: this.floorTexture,
+    //   bumpScale: 0.025,
+    //   roughness: 0.95,
+    //   metalness: 0,
+    // });
+
+    // this.floor = new THREE.Mesh(geometry, material);
+    // // La face supérieure reste à y = 0, quelle que soit l'épaisseur.
+    // this.floor.position.x = -5;
+    // this.floor.position.y = -(thickness / 2)-0.15;
+    // this.floor.receiveShadow = true;
+    // this.scene.add(this.floor);
   }
 
   createButtons() {
@@ -241,7 +263,7 @@ export default class App {
 
   createLights() {
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
-    const sunlight = new THREE.DirectionalLight("#ff0000", 10.8);
+    const sunlight = new THREE.DirectionalLight("#ffffff", 10.8);
     sunlight.position.set(-3, 7, 5);
     sunlight.castShadow = true;
     sunlight.shadow.mapSize.set(1024, 1024);
@@ -261,7 +283,7 @@ export default class App {
     this.controls.enableZoom = true;
     // this.controls.minZoom = 0.6;
     // this.controls.maxZoom = 3;
-    this.controls.minZoom = 2.5;
+    this.controls.minZoom = 2.2;
     this.controls.maxZoom = 3;
     this.controls.zoomSpeed = 0.8;
     this.controls.update();

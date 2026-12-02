@@ -151,10 +151,10 @@ export default class ModelButton extends EventTarget {
     if (hovered !== this.hovered) {
       this.hovered = hovered;
       // Light glow on hover, without touching colors or textures.
-      for (const { material, emissive } of this.materials) {
-        if (hovered) material.emissive.copy(emissive).addScalar(0.12);
-        else material.emissive.copy(emissive);
-      }
+      // for (const { material, emissive } of this.materials) {
+      //   if (hovered) material.emissive.copy(emissive).addScalar(0.12);
+      //   else material.emissive.copy(emissive);
+      // }
       // Only change the cursor when this button's hover state changes,
       // so several buttons don't overwrite each other.
       this.domElement.style.cursor = hovered ? "pointer" : this.defaultCursor;

@@ -1,4 +1,7 @@
+
+
 import * as THREE from "three";
+import { WebGPURenderer } from "three/webgpu";   // ← cette ligne
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // import FloorTexture from "./FloorTexture.js"; // floor hidden, see createFloor()
@@ -72,14 +75,32 @@ export default class App {
     this.camera.lookAt(0, 0, 0);
   }
 
+  // createRenderer() {
+  //   this.renderer = new THREE.WebGLRenderer({ antialias: true });
+  //   // this.renderer = new THREE.WebGPURenderer({ antialias: true });
+  //   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  //   this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  //   this.renderer.shadowMap.enabled = true;
+  //   document.body.appendChild(this.renderer.domElement);
+  // }
+
   createRenderer() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    // this.renderer = new THREE.WebGPURenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.shadowMap.enabled = true;
-    document.body.appendChild(this.renderer.domElement);
-  }
+  // this.renderer = new THREE.WebGLRenderer({ antialias: true });
+  this.renderer = new WebGPURenderer({ antialias: true });
+  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
+this.renderer.shadowMap.enabled = true;
+this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
+  // this.renderer.shadowMap.enabled = true;
+  document.body.appendChild(this.renderer.domElement);
+
+  // Affiche dans la console si c'est vraiment WebGPU qui tourne.
+  this.renderer.init().then(() => {
+    console.log("WebGPU :", this.renderer.backend.isWebGPUBackend === true);
+  });
+}
 
   createStations() {
     // All models in one place: for each color, its button model and the object it triggers.
@@ -90,7 +111,7 @@ export default class App {
       {
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
-        buttonFile: null, // e.g. "bouton-orange.glb"
+        buttonFile: "boutonnoir.glb", // e.g. "bouton-orange.glb"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         objectFile: "basket.glb",
@@ -106,7 +127,7 @@ export default class App {
       {
         id: "green", //casquesafran
         color: "#7ec96a",
-        buttonFile: "boutonnoir.glb", // e.g. "bouton-green.glb"
+        buttonFile: null, // e.g. "bouton-green.glb"
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "casque.glb",
@@ -290,17 +311,46 @@ export default class App {
     // sunlight.shadow.intensity = 0.45;
 
     // Area light de Blender (500 W, #FF8100) approchée par une DirectionalLight.
-const areaLight = new THREE.DirectionalLight("#FF8100", 3);
-areaLight.position.set(-15, -5,0);
-areaLight.castShadow = true;
-areaLight.shadow.mapSize.set(1024, 1024);
-areaLight.shadow.camera.left = -4;
-areaLight.shadow.camera.right = 4;
-areaLight.shadow.camera.top = 4;
-areaLight.shadow.camera.bottom = -4;
-areaLight.shadow.radius = 4;
-areaLight.shadow.intensity = 0.45;
-this.scene.add(areaLight);
+
+    const areaLight1 = new THREE.DirectionalLight("#FF8100", 3);
+    areaLight1.position.set(-15, -5,0);
+    areaLight1.castShadow = true;
+    areaLight1.shadow.mapSize.set(1024, 1024);
+    areaLight1.shadow.camera.left = -4;
+    areaLight1.shadow.camera.right = 4;
+    areaLight1.shadow.camera.top = 4;
+    areaLight1.shadow.camera.bottom = -4;
+    areaLight1.shadow.radius = 4;
+    areaLight1.shadow.intensity = 0.45;
+    // this.scene.add(ambient,areaLight1);
+
+    // const areaLight2 = new THREE.DirectionalLight("#FFA464", 2);
+    // areaLight2.position.set(5, 10,-30);
+    // areaLight2.castShadow = true;
+    // areaLight2.shadow.mapSize.set(1024, 1024);
+    // areaLight2.shadow.camera.left = -4;
+    // areaLight2.shadow.camera.right = 4;
+    // areaLight2.shadow.camera.top = 4;
+    // areaLight2.shadow.camera.bottom = -4;
+    // areaLight2.shadow.radius = 4;
+    // areaLight2.shadow.intensity = 0.45;
+
+    const areaLight2 = new THREE.DirectionalLight("#FFA464", 1.5);
+    areaLight2.position.set(5, 18, -30);            // un peu plus haut (ombres plus courtes)
+    areaLight2.castShadow = true;
+    areaLight2.shadow.mapSize.set(2048, 2048);      // plus de détail, la zone est plus grande
+    areaLight2.shadow.camera.left = -8;             // zone d'ombre agrandie pour couvrir la table
+    areaLight2.shadow.camera.right = 8;
+    areaLight2.shadow.camera.top = 8;
+    areaLight2.shadow.camera.bottom = -8;
+    areaLight2.shadow.radius = 12;                  // flou des ombres
+    areaLight2.shadow.blurSamples = 16;             // flou plus lisse
+    areaLight2.shadow.intensity = 0.9;              // ombres plus denses, comme dans Blender
+    areaLight2.shadow.bias = -0.0005;               // évite les rayures sur les surfaces
+    this.scene.add(areaLight2);
+
+    // this.scene.add(ambient);
+
   }
 
   createControls() {

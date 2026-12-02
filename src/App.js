@@ -1,5 +1,3 @@
-
-
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";   // ← cette ligne
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -107,6 +105,9 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     // - buttonFile: .glb of the button (in gltf/). null = use the old Button3D with `color`.
     // - buttonPosition: where the button's origin goes. buttonRotation: degrees around the vertical axis.
     // - objectFile: .glb of the animated object, placed exactly as in Blender.
+    // - objectPosition: offset of the object on each axis, on top of its Blender position
+    //   (x = left/right, y = down/up, z = away/toward you). Blender (X, Y, Z) = Three.js (X, Z, -Y).
+    // - objectRotation: turn around the vertical axis, in degrees. objectScale: size (1 = as in Blender).
     const configs = [
       {
         id: "orange", //orangebasket
@@ -115,6 +116,9 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         objectFile: "basket.glb",
+        objectPosition: { x: -0.05, y: -0.3, z: 0.7 },
+        objectRotation: 0,
+        objectScale: 1.2,
       },
       {
         id: "pink", //conefleur
@@ -123,6 +127,9 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonPosition: { x: 2, y: 0, z: -2.1 },
         buttonRotation: 0,
         objectFile: "cone.glb",
+        objectPosition: { x: 0, y: 0, z: 0 },
+        objectRotation: 0,
+        objectScale: 1,
       },
       {
         id: "green", //casquesafran
@@ -131,12 +138,19 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "casque.glb",
+        objectPosition: { x: 0, y: 0, z: 0 },
+        objectRotation: 0,
+        objectScale: 1,
       },
       { id: "blue", //frixion
         color: "#6a73c9",
-        buttonFile: "boutonbleu.glb", 
-        buttonPosition: { x: 0, y: 0, z: 0 }, 
-        buttonRotation: 0, objectFile: "frixiontexture.glb" }, //stylochelou
+        buttonFile: "boutonbleu.glb",
+        buttonPosition: { x: 0, y: 0, z: 0 },
+        buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
+        objectPosition: { x: 0, y: 0, z: 0 },
+        objectRotation: 0,
+        objectScale: 1,
+      },
       // { id: "red", //raisin
       //   color: "#851515",
       //   buttonFile: null,
@@ -221,7 +235,16 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
   createAnimations() {
     for (const station of this.stations) {
       // Placed exactly as in Blender, with its own colors and textures.
-      station.animation = new FbxAnimation({ file: station.objectFile });
+      // station.animation = new FbxAnimation({ file: station.objectFile });
+      const p = station.objectPosition ?? { x: 0, y: 0, z: 0 };
+      station.animation = new FbxAnimation({
+        file: station.objectFile,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        rotation: station.objectRotation ?? 0,
+        scale: station.objectScale ?? 1,
+      });
       this.scene.add(station.animation.group);
     }
   }

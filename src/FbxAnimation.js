@@ -7,10 +7,16 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export default class FbxAnimation {
   // reverse: true  = the animation plays once to its end, and plays BACKWARDS to its start when stopped.
   // reverse: false = old behavior: the animation loops, and just pauses where it is when stopped.
-  constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1, reverse = true }) {
+  // x, y, z: offset of the whole animated object (on top of its Blender position).
+  // rotation: turn around the vertical axis, in degrees.
+  // constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1, reverse = true }) {
+  constructor({ file, color, path = "gltf/", x = 0, y = 0, z = 0, rotation = 0, scale = 1, reverse = true }) {
     this.reverse = reverse;
     this.group = new THREE.Group();
-    this.group.position.set(x, 0, z);
+    // this.group.position.set(x, 0, z);
+    // Always move the GROUP, not the object inside: the animation rewrites the object's position every frame.
+    this.group.position.set(x, y, z);
+    this.group.rotation.y = THREE.MathUtils.degToRad(rotation);
     this.mixer = null;
     this.action = null;
     this.playing = false;

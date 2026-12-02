@@ -86,9 +86,10 @@ export default class App {
   // this.renderer = new THREE.WebGLRenderer({ antialias: true });
   this.renderer = new WebGPURenderer({ antialias: true });
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
+// this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
 this.renderer.shadowMap.enabled = true;
 this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
   // this.renderer.shadowMap.enabled = true;
@@ -116,9 +117,9 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         objectFile: "basket.glb",
-        objectPosition: { x: -0.05, y: -0.3, z: 0.7 },
+        objectPosition: { x: -0.11, y: -0.4, z: 0.65 },
         objectRotation: 0,
-        objectScale: 1.2,
+        objectScale: 1.3,
       },
       {
         id: "pink", //conefleur
@@ -151,12 +152,13 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         objectRotation: 0,
         objectScale: 1,
       },
-      // { id: "red", //raisin
-      //   color: "#851515",
-      //   buttonFile: null,
-      //   buttonPosition: { x: 4, y: 0, z: -2.1 },
-      //   buttonRotation: 0,
-      //   objectFile: null, }, 
+      { id: "red", //raisin
+        color: "#851515",
+        buttonFile: "boutonrouge.glb",
+        buttonPosition: { x: 0, y: 0, z: 0 },
+        buttonRotation: 0,
+        objectFile: "corne.glb", }, 
+
       // { id: "black", //fumée
       //   color: "#000000",
       //   buttonFile: null,

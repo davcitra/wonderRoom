@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import FloorTexture from "./FloorTexture.js";
 import Button3D from "./Button3D.js";
 import ModelButton from "./ModelButton.js";
@@ -16,6 +17,7 @@ export default class App {
     this.createFloor();
     this.createButtons();
     this.createAnimations();
+    this.createDecor();
     this.createRemoteControl();
     this.lastFrame = performance.now();
     this.createLights();
@@ -181,6 +183,55 @@ export default class App {
     }
   }
 
+  createDecor() {
+    // Objects NOT linked to a button (decor, props, background...), loaded from gltf/.
+    // They are placed exactly as in Blender. Optional settings:
+    // - position / rotation (degrees, vertical axis) / scale: extra offset on top of Blender's placement
+    // - loop: true = if the file has animations, play them in a loop all the time
+    // - castShadow: false = the object doesn't cast shadows (default: true)
+    const decor = [
+      // { file: "arbre.glb" },
+      // { file: "nuage.glb", position: { x: 0, y: 2, z: 0 }, loop: true },
+      // { file: "caillou.glb", rotation: 45, scale: 0.5, castShadow: false },
+      { file: "blackbox.glb" },
+    ];
+
+    this.decor = [];
+    const loader = new GLTFLoader().setPath("gltf/");
+
+    for (const config of decor) {
+      const item = { group: new THREE.Group(), mixer: null };
+      const p = config.position ?? { x: 0, y: 0, z: 0 };
+      item.group.position.set(p.x, p.y, p.z);
+      item.group.rotation.y = THREE.MathUtils.degToRad(config.rotation ?? 0);
+      item.group.scale.setScalar(config.scale ?? 1);
+      this.scene.add(item.group);
+      this.decor.push(item);
+
+      loader.load(
+        config.file,
+        (gltf) => {
+          // The app was disposed (hot reload) before the file finished loading.
+          if (!item.group.parent) return;
+
+          gltf.scene.traverse((child) => {
+            if (!child.isMesh) return;
+            child.castShadow = config.castShadow ?? true;
+            child.receiveShadow = true;
+          });
+          item.group.add(gltf.scene);
+
+          if (config.loop && gltf.animations.length > 0) {
+            item.mixer = new THREE.AnimationMixer(gltf.scene);
+            for (const clip of gltf.animations) item.mixer.clipAction(clip).play();
+          }
+        },
+        undefined,
+        (error) => console.error(`Decor: could not load gltf/${config.file}`, error),
+      );
+    }
+  }
+
   createRemoteControl() {
     this.remoteControl = new RemoteControl(this.sceneId, this.userName);
     this.remoteControl.listen((connections) => {
@@ -210,8 +261,8 @@ export default class App {
     this.controls.enableZoom = true;
     // this.controls.minZoom = 0.6;
     // this.controls.maxZoom = 3;
-    this.controls.minZoom = 1;
-    this.controls.maxZoom = 2;
+    this.controls.minZoom = 2.5;
+    this.controls.maxZoom = 3;
     this.controls.zoomSpeed = 0.8;
     this.controls.update();
   }
@@ -265,6 +316,9 @@ export default class App {
     for (const station of this.stations) {
       station.animation.update(delta);
     }
+    for (const item of this.decor) {
+      if (item.mixer) item.mixer.update(delta);
+    }
   }
 
   resize() {
@@ -302,9 +356,19 @@ export default class App {
       station.button.dispose();
       station.animation.dispose();
     }
-    this.floor.geometry.dispose();
-    this.floor.material.dispose();
-    this.floorTexture.dispose();
+    for (const item of this.decor) {
+      if (item.mixer) item.mixer.stopAllAction();
+      item.group.traverse((child) => {
+        if (!child.isMesh) return;
+        child.geometry.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        for (const material of materials) material.dispose();
+      });
+      item.group.removeFromParent();
+    }
+    // this.floor.geometry.dispose();
+    // this.floor.material.dispose();
+    // this.floorTexture.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

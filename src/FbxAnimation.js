@@ -21,7 +21,7 @@ export default class FbxAnimation {
         if (!child.isMesh) return;
         child.castShadow = true;
         child.receiveShadow = true;
-        if (color) child.material.color.set(color);
+        // if (color) child.material.color.set(color);
       });
       this.group.add(object);
 

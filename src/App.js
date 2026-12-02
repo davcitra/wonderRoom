@@ -54,14 +54,21 @@ export default class App {
     document.body.style.backgroundColor = this.theme.background;
   }
 
-  createCamera() {
+  // createCamera() {
+  //   this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+  //   this.camera.position.set(8, 9, 8);
+  //   this.camera.lookAt(0, 0, 0);
+  // }
+
+   createCamera() {
     this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
-    this.camera.position.set(8, 9, 8);
+    this.camera.position.set(10.0606, 10.4182, 13.76);
     this.camera.lookAt(0, 0, 0);
   }
 
   createRenderer() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // this.renderer = new THREE.WebGPURenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -71,9 +78,9 @@ export default class App {
   createStations() {
     // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
     const configs = [
-      { id: "orange", color: "#dc743800", x: -1.7, file: "casquwe.glb" }, //orangebasket
-      { id: "pink", color: "#f078a800", x: 0, file: "frixion2.glb" }, //conefleur
-      { id: "green", color: "#7ec96a00", x: 1.7, file: "frixiontexture.glb" }, //casquesafran
+      { id: "orange", color: "#dc7438", x: 0, file: "casquwe.glb" }, //orangebasket
+      { id: "pink", color: "#f078a8", x: 0, file: "frixion2.glb" }, //conefleur
+      { id: "green", color: "#7ec96a", x: 0, file: "frixiontexture.glb" }, //casquesafran
       // { id: "blue", color: "#6a73c9", x: 1.7, file: "frixion2.glb" }, //stylochelou
       // { id: "red", color: "#851515", x: 1.7, file: "frixion2.glb" }, //raisin
       // { id: "black", color: "#000000", x: 1.7, file: "frixion2.glb" }, //fumée
@@ -87,12 +94,13 @@ export default class App {
   }
 
   createFloor() {
-    const size = 6;
+    const sizeX = 6;
+    const sizeY = 16;
     const thickness = 0.24;
-    this.floorSize = size;
+    this.floorSize = sizeX;
     this.floorThickness = thickness;
 
-    const geometry = new THREE.BoxGeometry(size, thickness, size);
+    const geometry = new THREE.BoxGeometry(sizeX, thickness, sizeY);
     this.floorTexture = new FloorTexture(
       this.renderer.capabilities.getMaxAnisotropy(),
     );
@@ -107,13 +115,17 @@ export default class App {
 
     this.floor = new THREE.Mesh(geometry, material);
     // La face supérieure reste à y = 0, quelle que soit l'épaisseur.
-    this.floor.position.y = -thickness / 2;
+    this.floor.position.x = 0;
+    this.floor.position.y = -(thickness / 2)-0.15;
+    this.floor.position.z = 0;
+    this.floor.rotation.y=-Math.PI/6;
     this.floor.receiveShadow = true;
     this.scene.add(this.floor);
   }
 
   createButtons() {
-    const width = this.floorSize;
+    // const width = this.floorSize;
+    const width = 6;
     const height = this.floorThickness;
     const z = -width / 2 + 0.4 + width / 6 / 2;
     for (const station of this.stations) {
@@ -138,8 +150,8 @@ export default class App {
       station.animation = new FbxAnimation({
         file: station.file,
         color: station.color,
-        x: station.x,
-        z: 0.5,
+        // x: station.x,
+        // z: 0.5,
       });
       this.scene.add(station.animation.group);
     }
@@ -154,7 +166,7 @@ export default class App {
 
   createLights() {
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
-    const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
+    const sunlight = new THREE.DirectionalLight("#ff0000", 10.8);
     sunlight.position.set(-3, 7, 5);
     sunlight.castShadow = true;
     sunlight.shadow.mapSize.set(1024, 1024);
@@ -172,8 +184,10 @@ export default class App {
     this.controls.enableRotate = false;
     this.controls.enablePan = false;
     this.controls.enableZoom = true;
-    this.controls.minZoom = 0.6;
-    this.controls.maxZoom = 3;
+    // this.controls.minZoom = 0.6;
+    // this.controls.maxZoom = 3;
+    this.controls.minZoom = 1;
+    this.controls.maxZoom = 2;
     this.controls.zoomSpeed = 0.8;
     this.controls.update();
   }

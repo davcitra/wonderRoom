@@ -27,9 +27,9 @@ export default class App {
   readUrlParams() {
     // Lecture du paramètre ?color=... comme identifiant unique de la scène.
     const themes = {
-      orange: { background: "#ead1bc", floor: "#c46d3b" },
-      pink: { background: "#e8cad7", floor: "#b85c84" },
-      green: { background: "#c5dbc4", floor: "#568f5b" },
+      orange: { background: "#000000", floor: "#000000" },
+      pink: { background: "#000000", floor: "#000000" },
+      green: { background: "#000000", floor: "#000000" },
     };
     const params = new URLSearchParams(window.location.search);
     let color = params.get("color")?.toLowerCase();
@@ -71,9 +71,13 @@ export default class App {
   createStations() {
     // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
     const configs = [
-      { id: "orange", color: "#e88b35", x: -1.7, file: "casquwe.glb" },
-      { id: "pink", color: "#f078a8", x: 0, file: "frixion2 copie.glb" },
-      { id: "green", color: "#7ec96a", x: 1.7, file: "frixion2.glb" },
+      { id: "orange", color: "#dc743800", x: -1.7, file: "casquwe.glb" }, //orangebasket
+      { id: "pink", color: "#f078a800", x: 0, file: "frixion2.glb" }, //conefleur
+      { id: "green", color: "#7ec96a00", x: 1.7, file: "frixiontexture.glb" }, //casquesafran
+      // { id: "blue", color: "#6a73c9", x: 1.7, file: "frixion2.glb" }, //stylochelou
+      // { id: "red", color: "#851515", x: 1.7, file: "frixion2.glb" }, //raisin
+      // { id: "black", color: "#000000", x: 1.7, file: "frixion2.glb" }, //fumée
+
     ];
     this.stations = configs.map((config) => ({
       ...config,

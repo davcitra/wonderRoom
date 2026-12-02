@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import FloorTexture from "./FloorTexture.js";
 import Button3D from "./Button3D.js";
+import ModelButton from "./ModelButton.js";
 import FbxAnimation from "./FbxAnimation.js";
 import RemoteControl from "./RemoteControl.js";
 
@@ -76,15 +77,38 @@ export default class App {
   }
 
   createStations() {
-    // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
+    // All models in one place: for each color, its button model and the object it triggers.
+    // - buttonFile: .glb of the button (in gltf/). null = use the old Button3D with `color`.
+    // - buttonPosition: where the button's origin goes. buttonRotation: degrees around the vertical axis.
+    // - objectFile: .glb of the animated object, placed exactly as in Blender.
     const configs = [
-      { id: "orange", color: "#dc7438", x: 0, file: "casquwe.glb" }, //orangebasket
-      { id: "pink", color: "#f078a8", x: 0, file: "frixion2.glb" }, //conefleur
-      { id: "green", color: "#7ec96a", x: 0, file: "frixiontexture.glb" }, //casquesafran
-      // { id: "blue", color: "#6a73c9", x: 1.7, file: "frixion2.glb" }, //stylochelou
-      // { id: "red", color: "#851515", x: 1.7, file: "frixion2.glb" }, //raisin
-      // { id: "black", color: "#000000", x: 1.7, file: "frixion2.glb" }, //fumée
-
+      {
+        id: "orange", //orangebasket
+        color: "#dc7438",
+        buttonFile: null, // e.g. "bouton-orange.glb"
+        buttonPosition: { x: 0, y: 0, z: -2.1 },
+        buttonRotation: 0,
+        objectFile: "casquwe.glb",
+      },
+      {
+        id: "pink", //conefleur
+        color: "#f078a8",
+        buttonFile: null, // e.g. "bouton-pink.glb"
+        buttonPosition: { x: 0, y: 0, z: -2.1 },
+        buttonRotation: 0,
+        objectFile: "frixion2.glb",
+      },
+      {
+        id: "green", //casquesafran
+        color: "#7ec96a",
+        buttonFile: null, // e.g. "bouton-green.glb"
+        buttonPosition: { x: 0, y: 0, z: -2.1 },
+        buttonRotation: 0,
+        objectFile: "frixiontexture.glb",
+      },
+      // { id: "blue", color: "#6a73c9", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //stylochelou
+      // { id: "red", color: "#851515", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //raisin
+      // { id: "black", color: "#000000", buttonFile: null, buttonPosition: { x: 1.7, y: 0, z: -2.1 }, buttonRotation: 0, objectFile: "frixion2.glb" }, //fumée
     ];
     this.stations = configs.map((config) => ({
       ...config,
@@ -115,44 +139,44 @@ export default class App {
 
     this.floor = new THREE.Mesh(geometry, material);
     // La face supérieure reste à y = 0, quelle que soit l'épaisseur.
-    this.floor.position.x = 0;
+    this.floor.position.x = -5;
     this.floor.position.y = -(thickness / 2)-0.15;
-    this.floor.position.z = 0;
-    this.floor.rotation.y=-Math.PI/6;
     this.floor.receiveShadow = true;
     this.scene.add(this.floor);
   }
 
   createButtons() {
-    // const width = this.floorSize;
-    const width = 6;
     const height = this.floorThickness;
-    const z = -width / 2 + 0.4 + width / 6 / 2;
     for (const station of this.stations) {
-      station.button = new Button3D({
-        size: width / 6,
-        height,
+      const common = {
         mode: "toggle",
-        color: station.color,
         camera: this.camera,
         domElement: this.renderer.domElement,
-      });
-      station.button.mesh.castShadow = true;
-      station.button.mesh.receiveShadow = true;
-      station.button.mesh.position.x = station.x;
-      station.button.mesh.position.z = z;
+      };
+
+      if (station.buttonFile) {
+        station.button = new ModelButton({ ...common, file: station.buttonFile });
+      } else {
+        station.button = new Button3D({ ...common, size: 1, height, color: station.color });
+        station.button.mesh.castShadow = true;
+        station.button.mesh.receiveShadow = true;
+      }
+
+      const p = station.buttonPosition;
+      station.button.mesh.position.x = p.x;
+      station.button.mesh.position.z = p.z;
+      // Button3D controls its own height (press effect), so y only applies to model buttons.
+      if (station.buttonFile) station.button.mesh.position.y = p.y;
+      station.button.mesh.rotation.y = THREE.MathUtils.degToRad(station.buttonRotation ?? 0);
+
       this.scene.add(station.button.mesh);
     }
   }
 
   createAnimations() {
     for (const station of this.stations) {
-      station.animation = new FbxAnimation({
-        file: station.file,
-        color: station.color,
-        // x: station.x,
-        // z: 0.5,
-      });
+      // Placed exactly as in Blender, with its own colors and textures.
+      station.animation = new FbxAnimation({ file: station.objectFile });
       this.scene.add(station.animation.group);
     }
   }

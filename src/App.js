@@ -68,7 +68,7 @@ export default class App {
 
    createCamera() {
     this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
-    this.camera.position.set(10.0606, 10.4182, 13.76);
+    this.camera.position.set(8, 11.5, 8);
     this.camera.lookAt(0, 0, 0);
   }
 
@@ -87,26 +87,26 @@ export default class App {
     // - buttonPosition: where the button's origin goes. buttonRotation: degrees around the vertical axis.
     // - objectFile: .glb of the animated object, placed exactly as in Blender.
     const configs = [
-      // {
-      //   id: "orange", //orangebasket
-      //   color: "#dc743800",
-      //   buttonFile: "boutonorange.glb", // e.g. "bouton-orange.glb"
-      //   buttonPosition: { x: 0, y: 0, z:0 },
-      //   buttonRotation: 0,
-      //   objectFile: "casque.glb",
-      // },
-      // {
-      //   id: "pink", //conefleur
-      //   color: "#f078a8",
-      //   buttonFile: null, // e.g. "bouton-pink.glb"
-      //   buttonPosition: { x: 2, y: 0, z: -2.1 },
-      //   buttonRotation: 0,
-      //   objectFile: null,
-      // },
+      {
+        id: "orange", //orangebasket
+        color: "rgb(255, 94, 0)",
+        buttonFile: null, // e.g. "bouton-orange.glb"
+        buttonPosition: { x: 0, y: 0, z:0 },
+        buttonRotation: 0,
+        objectFile: "basket.glb",
+      },
+      {
+        id: "pink", //conefleur
+        color: "#f078a8",
+        buttonFile: null, // e.g. "bouton-pink.glb"
+        buttonPosition: { x: 2, y: 0, z: -2.1 },
+        buttonRotation: 0,
+        objectFile: "cone.glb",
+      },
       {
         id: "green", //casquesafran
         color: "#7ec96a",
-        buttonFile: null, // e.g. "bouton-green.glb"
+        buttonFile: "boutonnoir.glb", // e.g. "bouton-green.glb"
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "casque.glb",
@@ -261,19 +261,46 @@ export default class App {
     });
   }
 
-  createLights() {
+  // createLights() {
+  //   const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
+  //   const sunlight = new THREE.DirectionalLight("#ffffff", 10.8);
+  //   sunlight.position.set(-3, 7, 5);
+  //   sunlight.castShadow = true;
+  //   sunlight.shadow.mapSize.set(1024, 1024);
+  //   sunlight.shadow.camera.left = -4;
+  //   sunlight.shadow.camera.right = 4;
+  //   sunlight.shadow.camera.top = 4;
+  //   sunlight.shadow.camera.bottom = -4;
+  //   sunlight.shadow.radius = 4;
+  //   sunlight.shadow.intensity = 0.45;
+  //   this.scene.add(ambient, sunlight);
+  // }
+  
+   createLights() {
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
-    const sunlight = new THREE.DirectionalLight("#ffffff", 10.8);
-    sunlight.position.set(-3, 7, 5);
-    sunlight.castShadow = true;
-    sunlight.shadow.mapSize.set(1024, 1024);
-    sunlight.shadow.camera.left = -4;
-    sunlight.shadow.camera.right = 4;
-    sunlight.shadow.camera.top = 4;
-    sunlight.shadow.camera.bottom = -4;
-    sunlight.shadow.radius = 4;
-    sunlight.shadow.intensity = 0.45;
-    this.scene.add(ambient, sunlight);
+    // const sunlight = new THREE.DirectionalLight("#FF8100", 5);
+    // sunlight.position.set(-3, 7, 5);
+    // sunlight.castShadow = true;
+    // sunlight.shadow.mapSize.set(1024, 1024);
+    // sunlight.shadow.camera.left = -4;
+    // sunlight.shadow.camera.right = 4;
+    // sunlight.shadow.camera.top = 4;
+    // sunlight.shadow.camera.bottom = -4;
+    // sunlight.shadow.radius = 4;
+    // sunlight.shadow.intensity = 0.45;
+
+    // Area light de Blender (500 W, #FF8100) approchée par une DirectionalLight.
+const areaLight = new THREE.DirectionalLight("#FF8100", 3);
+areaLight.position.set(-15, -5,0);
+areaLight.castShadow = true;
+areaLight.shadow.mapSize.set(1024, 1024);
+areaLight.shadow.camera.left = -4;
+areaLight.shadow.camera.right = 4;
+areaLight.shadow.camera.top = 4;
+areaLight.shadow.camera.bottom = -4;
+areaLight.shadow.radius = 4;
+areaLight.shadow.intensity = 0.45;
+this.scene.add(areaLight);
   }
 
   createControls() {
@@ -285,7 +312,7 @@ export default class App {
     // this.controls.maxZoom = 3;
     this.controls.minZoom = 2.2;
     this.controls.maxZoom = 3;
-    this.controls.zoomSpeed = 0.8;
+    // this.controls.zoomSpeed = 0.8;
     this.controls.update();
   }
 

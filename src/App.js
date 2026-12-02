@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";   // ← cette ligne
+// Everything from "three/webgpu", used for the gobo light (ProjectorLight, if your Three.js version has it).
+import * as THREE_WEBGPU from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // import FloorTexture from "./FloorTexture.js"; // floor hidden, see createFloor()
@@ -124,10 +126,10 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
       {
         id: "pink", //conefleur
         color: "#f078a8",
-        buttonFile: null, // e.g. "bouton-pink.glb"
-        buttonPosition: { x: 2, y: 0, z: -2.1 },
+        buttonFile: "boutonrose.glb", // e.g. "bouton-pink.glb"
+        buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
-        objectFile: "cone.glb",
+        objectFile: "animVoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
@@ -347,7 +349,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     areaLight1.shadow.camera.bottom = -4;
     areaLight1.shadow.radius = 4;
     areaLight1.shadow.intensity = 0.45;
-    // this.scene.add(ambient,areaLight1);
+    // this.scene.add(areaLight1);
 
     // const areaLight2 = new THREE.DirectionalLight("#FFA464", 2);
     // areaLight2.position.set(5, 10,-30);
@@ -374,8 +376,63 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     areaLight2.shadow.bias = -0.0005;               // évite les rayures sur les surfaces
     this.scene.add(areaLight2);
 
+    this.createGobo();
+
     // this.scene.add(ambient);
 
+  }
+
+  createGobo() {
+    // Gobo light: a spot light that projects an image.
+    // White parts of the image let the light through, black parts block it, colors tint it.
+    const gobo = {
+      // file: "png/imageGobo.png",               // ← the name of YOUR image in public/png/
+      file: "png/imageGoboN3.png",               // ← the name of YOUR image in public/png/
+      color: "#ffffff",                   // multiplied with the image colors
+      intensity: 600,                     // brightness (the light fades with distance)
+      position: { x:40, y: 30, z: 12},     // where the light is
+      // target: { x: 0, y: 10, z: 5 },       // the point it aims at
+      target: { x: 10, y: 5, z: 5 },       // the point it aims at
+      angle:10,                          // half-opening of the cone, in degrees (max 90): bigger = bigger projection
+      penumbra: 1,                      // 0 = sharp edge of the cone, 1 = very soft edge
+    }; 
+
+    this.goboTexture = new THREE.TextureLoader().load(
+      gobo.file,
+      undefined,
+      undefined,
+      (error) => console.error(`Gobo: could not load public/${gobo.file}`, error),
+    );
+    this.goboTexture.colorSpace = THREE.SRGBColorSpace;
+
+    // With the WebGPU renderer, Three.js projects images with ProjectorLight.
+    // If your Three.js version doesn't have it, we use a SpotLight with an image (works with WebGL).
+    const LightClass = THREE_WEBGPU.ProjectorLight ?? THREE.SpotLight;
+    console.log("Gobo light:", LightClass === THREE.SpotLight ? "SpotLight" : "ProjectorLight");
+
+    this.goboLight = new LightClass(gobo.color, gobo.intensity);
+    this.goboLight.position.set(gobo.position.x, gobo.position.y, gobo.position.z);
+    this.goboLight.target.position.set(gobo.target.x, gobo.target.y, gobo.target.z);
+    this.goboLight.angle = THREE.MathUtils.degToRad(gobo.angle);
+    this.goboLight.penumbra = gobo.penumbra;
+    this.goboLight.decay =2;
+    this.goboLight.map = this.goboTexture;      // ← the image projected by the light
+    this.goboLight.castShadow = true;           // REQUIRED: the image is only projected when shadows are on
+    this.goboLight.shadow.mapSize.set(2048, 2048);
+    this.goboLight.shadow.camera.near = 0.5;
+    this.goboLight.shadow.camera.far = 300;
+    this.goboLight.shadow.bias = -0.0005;
+    // this.goboLight.shadow.normalBias = 0.03;
+
+    this.goboLight.shadow.normalBias = 0.09;         // a bit more, because the light is far away
+    this.goboLight.shadow.radius = 25;                // softens the steps (with PCF)
+
+    // The target must also be in the scene, otherwise the light doesn't aim at it.
+    // this.scene.add(this.goboLight, this.goboLight.target);
+
+    // Uncomment to see the cone of the light while you place it:
+    // this.goboHelper = new THREE.SpotLightHelper(this.goboLight);
+    // this.scene.add(this.goboHelper);
   }
 
   createControls() {
@@ -385,7 +442,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     this.controls.enableZoom = true;
     // this.controls.minZoom = 0.6;
     // this.controls.maxZoom = 3;
-    this.controls.minZoom = 2.2;
+    this.controls.minZoom = 1.9;
     this.controls.maxZoom = 3;
     // this.controls.zoomSpeed = 0.8;
     this.controls.update();
@@ -493,6 +550,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     // this.floor.geometry.dispose();
     // this.floor.material.dispose();
     // this.floorTexture.dispose();
+    if (this.goboTexture) this.goboTexture.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

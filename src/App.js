@@ -292,6 +292,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // { file: "nuage.glb", position: { x: 0, y: 2, z: 0 }, loop: true },
       // { file: "caillou.glb", rotation: 45, scale: 0.5, castShadow: false },
       { file: "blackbox.glb" },
+      { file: "MURS.glb" },
     ];
 
     this.decor = [];
@@ -439,7 +440,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       position: { x: -9.02, y: 1.2, z: 0.394 },
       target: { x: -2.012, y: -0.214, z: 6.039 },  // calculated from the Blender rotation
     });
-    this.registerLight(areaSpot1, { normal: true, black: false });
+    // this.registerLight(areaSpot1, { normal: true, black: false });  // now chosen in LIGHT GROUPS below
 
     // Area light 2: warm, from the back right.
     // Blender: Location (4.1274, 5.5328, 1.5699), Rotation (62.595°, -33.658°, 149.87°), #FFA464, 200 W.
@@ -449,7 +450,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       position: { x: 4.127, y: 1.57, z: -5.533 },
       target: { x: 0.796, y: -0.346, z: -2.334 },  // calculated from the Blender rotation
     });
-    this.registerLight(areaSpot2, { normal: true, black: false });
+    // this.registerLight(areaSpot2, { normal: true, black: false });  // now chosen in LIGHT GROUPS below
 
     // Soft light coming from everywhere + reflections, like Blender's World / bounced light.
     // Turned off: it lit the whole scene at full strength from every side and made it flat.
@@ -459,6 +460,36 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     // this.scene.add(ambient);
 
+    // =====================================================================
+    // LIGHT GROUPS: choose here which lights are on in each mode.
+    // 1) All the lights are CREATED above (areaSpot1, areaSpot2, this.goboLight, ambient...).
+    // 2) Here, put each light in the list(s) of the mode(s) where it should be ON:
+    //    - normal: on the rest of the time
+    //    - black:  on when the black animation is active
+    //    A light can be in BOTH lists (always on), or in only one.
+    //    A light that is in NO list is not added to the scene.
+    // To add a new light later: create it above, then add its name to the list(s) you want.
+    // =====================================================================
+    const lightGroups = {
+      // normal: [areaSpot1, areaSpot2, this.goboLight],
+      normal: [areaSpot1, areaSpot2],
+      black: [this.goboLight],
+    };
+    this.applyLightGroups(lightGroups);
+  }
+
+  // Adds every light of the groups to the scene, and remembers in which mode(s) it is on.
+  applyLightGroups(groups) {
+    const normal = groups.normal ?? [];
+    const black = groups.black ?? [];
+    // Every light that appears in at least one list (each only once).
+    const allLights = new Set([...normal, ...black]);
+    for (const light of allLights) {
+      this.registerLight(light, {
+        normal: normal.includes(light),
+        black: black.includes(light),
+      });
+    }
   }
 
   createGobo() {
@@ -509,7 +540,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // The target must also be in the scene, otherwise the light doesn't aim at it.
     // this.scene.add(this.goboLight, this.goboLight.target);
     // Gobo: stays on when black is active. Set normal: false if it should ONLY appear with black.
-    this.registerLight(this.goboLight, { normal: true, black: true });
+    // this.registerLight(this.goboLight, { normal: true, black: true });  // now chosen in LIGHT GROUPS (createLights)
 
     // Uncomment to see the cone of the light while you place it:
     // this.goboHelper = new THREE.SpotLightHelper(this.goboLight);

@@ -129,6 +129,24 @@ export default class Lights {
       helper: true,
     });
 
+    // ----- Wall light: a spot hidden BEHIND the table (blackbox), aimed at the walls (MURS) -----
+    // Like a light on the floor of a stage that washes the back wall.
+    // The camera looks from the front (x and z positive) toward the center,
+    // so "behind the table" = x and z negative, and the walls are even further back.
+    const wallSpot = this.createSpotLight({
+      color: "#ff3c00",
+      intensity: 40,                           // raise it if the wall is too dark
+      position: { x: -0.5, y: -3, z: -1.5 },  // behind the table, low: hidden from the camera
+      target: { x: -4, y:1, z: -4 },        // a point ON the walls (further back and higher)
+      angle: 45,          // width of the patch of light on the wall
+      penumbra: 1,        // soft edge of the patch
+      decay: 2,           // fades with distance (lower it, e.g. 1, if the far parts are too dark)
+      distance: 0,
+      castShadow: false,  // no shadows: lighter, and nothing blocks it on the way to the wall
+      shadow: { mapSize: 1024, near: 0.5, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+      helper: true,       // shows the cone to place it. Put false when it's in the right place.
+    });
+
     const candle1 = this.createPointLight({
       color: "#ff5309",
       intensity: 4,                  // ≈ Blender watts ÷ 12.6
@@ -201,7 +219,8 @@ export default class Lights {
       // normal: [areaSpot1, areaSpot2, roundRed, candle1, candle2, candle3],
       // normal: [candle1, candle2, candle3],
       // normal: [backGround],
-      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
+      // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
+      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, wallSpot],
       black: [gobo],
     });
 

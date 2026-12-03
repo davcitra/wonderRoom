@@ -139,10 +139,12 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
-        objectFile: "basket.glb",
-        objectPosition: { x: -0.11, y: -0.4, z: 0.65 },
+        // objectFile: "basket.glb",
+        objectFile: "BasketGood.glb",
+        // objectPosition: { x: -0.3, y: -0.1, z: -0.3 },
+        objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
-        objectScale: 1.3,
+        objectScale: 1,
       },
       {
         id: "pink", //conefleur
@@ -295,7 +297,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // { file: "arbre.glb" },
       // { file: "nuage.glb", position: { x: 0, y: 2, z: 0 }, loop: true },
       // { file: "caillou.glb", rotation: 45, scale: 0.5, castShadow: false },
-      { file: "blackbox.glb" },
+      // { file: "blackbox.glb" },
       { file: "MURS.glb" },
     ];
 

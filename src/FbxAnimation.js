@@ -19,6 +19,7 @@ export default class FbxAnimation {
     this.group.rotation.y = THREE.MathUtils.degToRad(rotation);
     this.mixer = null;
     this.action = null;
+    this.actions = []; // all the animations of the file
     this.playing = false;
     this.disposed = false;
 
@@ -39,23 +40,38 @@ export default class FbxAnimation {
         return;
       }
 
-      const clip = gltf.animations.find((item) => item.tracks.length > 0);
-      if (clip) {
+      // Old version: only the FIRST animation of the file was played.
+      // const clip = gltf.animations.find((item) => item.tracks.length > 0);
+      // if (clip) {
+      //   this.mixer = new THREE.AnimationMixer(object);
+      //   this.action = this.mixer.clipAction(clip);
+      //   ... (same settings as below, for one action)
+      // }
+
+      // Now: ALL the animations of the file play together
+      // (e.g. a file with a cone AND a car, each with its own animation).
+      const clips = gltf.animations.filter((item) => item.tracks.length > 0);
+      console.log(`${file}: ${clips.length} animation(s):`, clips.map((c) => c.name));
+      if (clips.length > 0) {
         this.mixer = new THREE.AnimationMixer(object);
-        this.action = this.mixer.clipAction(clip);
-        if (this.reverse) {
-          this.action.setLoop(THREE.LoopOnce, 1);
-          this.action.clampWhenFinished = true; // stay on the last frame instead of resetting
-        }
-        this.action.play();
-        this.action.paused = !this.playing;
-        // If the state arrived before the file was loaded: jump to the final pose directly.
-        if (this.reverse && this.pendingInstant) {
-          this.action.time = this.playing ? clip.duration : 0;
-          this.action.timeScale = this.playing ? 1 : -1;
-          this.action.paused = false;
-          this.pendingInstant = false;
-        }
+        this.actions = clips.map((clip) => {
+          const action = this.mixer.clipAction(clip);
+          if (this.reverse) {
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true; // stay on the last frame instead of resetting
+          }
+          action.play();
+          action.paused = !this.playing;
+          // If the state arrived before the file was loaded: jump to the final pose directly.
+          if (this.reverse && this.pendingInstant) {
+            action.time = this.playing ? clip.duration : 0;
+            action.timeScale = this.playing ? 1 : -1;
+            action.paused = false;
+          }
+          return action;
+        });
+        this.action = this.actions[0]; // kept for compatibility
+        this.pendingInstant = false;
         // Appliquer la première image évite d'afficher la pose en T avant le clic.
         this.mixer.update(0);
       }
@@ -104,25 +120,37 @@ export default class FbxAnimation {
 
   // instant = true: jump to the final pose (end if playing, start if not) instead of animating.
   // Used when arriving on the page, so we don't watch an animation that already happened.
+  // Previous version (one action only):
+  // setPlaying(playing, instant = false) {
+  //   this.playing = playing;
+  //   if (!this.action) { if (instant) this.pendingInstant = true; return; }
+  //   if (this.reverse && instant) this.action.time = playing ? this.action.getClip().duration : 0;
+  //   if (this.reverse) { this.action.timeScale = playing ? 1 : -1; this.action.paused = false; this.action.play(); }
+  //   else this.action.paused = !playing;
+  // }
+
   setPlaying(playing, instant = false) {
     this.playing = playing;
-    if (!this.action) {
+    if (!this.actions || this.actions.length === 0) {
       // Not loaded yet: remember to jump when it is.
       if (instant) this.pendingInstant = true;
       return;
     }
 
-    if (this.reverse && instant) {
-      this.action.time = playing ? this.action.getClip().duration : 0;
-    }
+    // Same thing for every animation of the file.
+    for (const action of this.actions) {
+      if (this.reverse && instant) {
+        action.time = playing ? action.getClip().duration : 0;
+      }
 
-    if (this.reverse) {
-      // Forward when playing, backward to the start when stopped.
-      this.action.timeScale = playing ? 1 : -1;
-      this.action.paused = false;
-      this.action.play();
-    } else {
-      this.action.paused = !playing;
+      if (this.reverse) {
+        // Forward when playing, backward to the start when stopped.
+        action.timeScale = playing ? 1 : -1;
+        action.paused = false;
+        action.play();
+      } else {
+        action.paused = !playing;
+      }
     }
   }
 

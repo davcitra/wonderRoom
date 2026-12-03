@@ -46,8 +46,9 @@ export default class Lights {
     // ----- Area light 1 (Blender): orange, low, from the left -----
     // Blender: Location (-9.02, -0.39401, -0.36101), Rotation (90.934°, 0°, 231.15°), #FF8100, 500 W.
     const areaSpot1 = this.createSpotLight({
-      color: "#FF8100",
-      intensity: 159,                              // ≈ 500 W / π
+      color: "#FF8100", //ROUGEAGAUCHE
+      // intensity: 159,                              // ≈ 500 W / π
+      intensity: 29,                              // ≈ 500 W / π
       // Raised from the Blender height (y: -0.361): there, the table hides a single-point light.
       position: { x: -9.02, y: 1.2, z: 0.394 },
       target: { x: -2.012, y: -0.214, z: 6.039 },  // the point it aims at (from the Blender rotation)
@@ -71,8 +72,9 @@ export default class Lights {
     // ----- Area light 2 (Blender): warm, from the back right -----
     // Blender: Location (4.1274, 5.5328, 1.5699), Rotation (62.595°, -33.658°, 149.87°), #FFA464, 200 W.
     const areaSpot2 = this.createSpotLight({
-      color: "#FFA464",
-      intensity: 64,                               // ≈ 200 W / π
+      color: "#FFA464", //droiteclaire
+      // intensity: 64,                               // ≈ 200 W / π
+      intensity: 20,                               // ≈ 200 W / π
       position: { x: 4.127, y: 1.57, z: -5.533 },
       target: { x: 0.796, y: -0.346, z: -2.334 },
       angle: 60,
@@ -152,7 +154,7 @@ export default class Lights {
     const candle3 = this.createPointLight({
       color: "#ff5309",
       intensity: 1,                  // ≈ Blender watts ÷ 12.6
-      position: { x: 5.1, y: 4.7, z: 1.05 },
+      position: { x: 4.9, y: 4.5, z:0.8 },
       decay: 2,
       distance: 0,
       castShadow: true,              // careful: point light shadows are expensive (6 directions)

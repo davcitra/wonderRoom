@@ -49,6 +49,13 @@ export default class FbxAnimation {
         }
         this.action.play();
         this.action.paused = !this.playing;
+        // If the state arrived before the file was loaded: jump to the final pose directly.
+        if (this.reverse && this.pendingInstant) {
+          this.action.time = this.playing ? clip.duration : 0;
+          this.action.timeScale = this.playing ? 1 : -1;
+          this.action.paused = false;
+          this.pendingInstant = false;
+        }
         // Appliquer la première image évite d'afficher la pose en T avant le clic.
         this.mixer.update(0);
       }
@@ -88,9 +95,26 @@ export default class FbxAnimation {
   //   if (this.action) this.action.paused = !playing;
   // }
 
-  setPlaying(playing) {
+  // Previous version (without instant):
+  // setPlaying(playing) {
+  //   this.playing = playing;
+  //   if (!this.action) return;
+  //   ...
+  // }
+
+  // instant = true: jump to the final pose (end if playing, start if not) instead of animating.
+  // Used when arriving on the page, so we don't watch an animation that already happened.
+  setPlaying(playing, instant = false) {
     this.playing = playing;
-    if (!this.action) return;
+    if (!this.action) {
+      // Not loaded yet: remember to jump when it is.
+      if (instant) this.pendingInstant = true;
+      return;
+    }
+
+    if (this.reverse && instant) {
+      this.action.time = playing ? this.action.getClip().duration : 0;
+    }
 
     if (this.reverse) {
       // Forward when playing, backward to the start when stopped.

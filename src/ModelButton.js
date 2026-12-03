@@ -8,7 +8,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export default class ModelButton extends EventTarget {
   // glow (optional): makes a material of the button glow, following the switch animation.
   //   { material: "BoutonRose", color: "#ff00ff", intensity: 3 }
-  //   material = the name of the material in Blender, color = glow color, intensity = max glow.
+  //   material = the name of the material in Blender (optional: without it, every material
+  //   whose name contains "bouton" glows), color = glow color, intensity = max glow.
   // constructor({ file, camera, domElement, path = "gltf/", mode = "momentary", speed = 1 }) {
   constructor({ file, camera, domElement, path = "gltf/", mode = "momentary", speed = 1, glow = null }) {
     super();
@@ -66,8 +67,13 @@ export default class ModelButton extends EventTarget {
         if (material.emissive) {
           this.materials.push({ material, emissive: material.emissive.clone() });
         }
-        // The material that should glow.
-        if (this.glow && material.name === this.glow.material && material.emissive) {
+        // The material that should glow: the one named in glow.material,
+        // or, if no name is given, every material whose name contains "bouton" (e.g. "BoutonRose").
+        const isGlowMaterial = this.glow && (this.glow.material
+          ? material.name === this.glow.material
+          : /bouton/i.test(material.name));
+        // if (this.glow && material.name === this.glow.material && material.emissive) {
+        if (isGlowMaterial && material.emissive) {
           material.emissive.set(this.glow.color);
           material.emissiveIntensity = 0;
           this.glowMaterials.push(material);
@@ -83,7 +89,8 @@ export default class ModelButton extends EventTarget {
         const list = Array.isArray(child.material) ? child.material : [child.material];
         for (const material of list) names.add(material.name);
       });
-      console.warn(`ModelButton: no material "${this.glow.material}" in ${this.file}. Materials found:`, [...names]);
+      const wanted = this.glow.material ?? 'containing "bouton"';
+      console.warn(`ModelButton: no material ${wanted} in ${this.file}. Materials found:`, [...names]);
     }
 
     if (this.disposed) {
@@ -165,8 +172,11 @@ export default class ModelButton extends EventTarget {
     const down = this.isDown(now);
     if (down !== this.lastDown) {
       this.lastDown = down;
-      this.playTowards(down);
+      // this.playTowards(down);
+      // snapNext (set by App.js on arrival): jump to the position instead of animating.
+      this.playTowards(down, this.snapNext === true);
     }
+    this.snapNext = false; // only for the very first state
     if (this.mixer) this.mixer.update(delta);
 
     // Glow follows the switch: 0 when up (start of the animation), full when down (end).

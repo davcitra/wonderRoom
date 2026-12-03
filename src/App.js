@@ -133,6 +133,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
         buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
+        buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         objectFile: "basket.glb",
@@ -147,7 +148,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // Glow of the button, following the switch animation (material name from Blender).
-        buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
+        // buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
+        buttonGlow: { color: "#ff00ff", intensity: 3 }, // finds "BoutonRose" automatically
         objectFile: "animVoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
@@ -157,6 +159,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         id: "green", //casquesafran
         color: "#7ec96a",
         buttonFile: "boutonVert.glb", // e.g. "bouton-green.glb"
+        buttonGlow: { color: "#33ff66", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "casque.glb",
@@ -167,6 +170,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       { id: "blue", //frixion
         color: "#6a73c9",
         buttonFile: "boutonbleu.glb",
+        // buttonGlow: { color: "#4d66ff", intensity: 3 },
+        // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
+        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
         objectPosition: { x: 0, y: 0, z: 0 },
@@ -176,6 +182,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       { id: "red", //raisin
         color: "#851515",
         buttonFile: "boutonrouge.glb",
+        buttonGlow: { color: "#ff1a1a", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "corne.glb", }, 
@@ -183,6 +190,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       { id: "black", //fumée
         color: "#000000",
         buttonFile: "boutonnoir.glb",
+        buttonGlow: { color: "#ffffff", intensity: 3 }, // a black glow isn't visible, so white
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "candelabre.glb",
@@ -355,7 +363,14 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     //   { normal: false, black: true  } → ONLY on when black is active
     this.lights = [];
     this.blackMode = this.blackMode ?? false;
-    this.lightFadeSpeed = 4; // how fast lights fade on/off (bigger = faster, 0 = instant)
+    // Lights stay off until Firebase has told us the real state (black on or off),
+    // then they jump straight to it: no visible fade when arriving on the page.
+    this.remoteReady = this.remoteReady ?? false;
+    // Safety: if Firebase doesn't answer within 3 seconds, turn the lights on anyway.
+    this.remoteTimeout = setTimeout(() => {
+      if (!this.remoteReady) this.remoteReady = true;
+    }, 3000);
+    this.lightFadeSpeed = 8; // how fast lights fade on/off (bigger = faster, 0 = instant)
 
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
     // const sunlight = new THREE.DirectionalLight("#FF8100", 5);
@@ -590,7 +605,10 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     light.userData.baseIntensity = light.intensity; // its intensity when it is on
     light.userData.modes = { normal, black };
     // Start in the right state.
-    light.intensity = (this.blackMode ? black : normal) ? light.userData.baseIntensity : 0;
+    // light.intensity = (this.blackMode ? black : normal) ? light.userData.baseIntensity : 0;
+    // Off until the first Firebase state has arrived (see remoteReady).
+    const on = this.blackMode ? black : normal;
+    light.intensity = this.remoteReady && on ? light.userData.baseIntensity : 0;
     this.lights.push(light);
     this.scene.add(light);
     if (light.target) this.scene.add(light.target); // so spot/directional lights aim correctly
@@ -603,12 +621,16 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
   // Fades each light towards its intensity for the current mode.
   // We change the intensity instead of hiding the light: it's smoother and avoids a freeze.
-  updateLights(delta) {
+  // instant = true: jump straight to the right state (used when arriving on the page).
+  updateLights(delta, instant = false) {
     if (!this.lights) return;
+    // Waiting for the first Firebase state: keep everything off.
+    if (!this.remoteReady) return;
+    const fade = this.lightFadeSpeed > 0 && !instant;
     // The environment light also turns off in black mode.
     if (this.envIntensity !== undefined) {
       const envTarget = this.blackMode ? 0 : this.envIntensity;
-      this.scene.environmentIntensity = this.lightFadeSpeed > 0
+      this.scene.environmentIntensity = fade
         ? THREE.MathUtils.damp(this.scene.environmentIntensity, envTarget, this.lightFadeSpeed, delta)
         : envTarget;
     }
@@ -616,7 +638,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       const { modes, baseIntensity } = light.userData;
       const on = this.blackMode ? modes.black : modes.normal;
       const target = on ? baseIntensity : 0;
-      light.intensity = this.lightFadeSpeed > 0
+      light.intensity = fade
         ? THREE.MathUtils.damp(light.intensity, target, this.lightFadeSpeed, delta)
         : target;
     }
@@ -657,10 +679,13 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
   handleRemoteUpdate(connections) {
     const ownConnections = this.sceneId ? connections[this.sceneId] : null;
+    // First Firebase state since arriving on the page: show it directly, without animations or fades.
+    const firstUpdate = !this.remoteReady;
 
     for (const station of this.stations) {
       // En mode toggle, garder chaque bouton synchronisé avec son entrée Firebase.
       if (this.sceneId && station.button.mode === "toggle") {
+        if (firstUpdate) station.button.snapNext = true; // button jumps to its position
         station.button.active =
           ownConnections?.[station.id]?.position === "down";
       }
@@ -672,10 +697,18 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         : null;
       const shouldPlay = senderCommand?.position === "down";
 
-      station.animation.setPlaying(shouldPlay);
+      // station.animation.setPlaying(shouldPlay);
+      // On arrival, the object jumps to its final pose instead of playing its animation.
+      station.animation.setPlaying(shouldPlay, firstUpdate);
 
       // The black animation also switches the lights (see registerLight in createLights).
       if (station.id === "black") this.setBlackMode(shouldPlay);
+    }
+
+    if (firstUpdate) {
+      this.remoteReady = true;
+      clearTimeout(this.remoteTimeout);
+      this.updateLights(0, true); // lights jump directly to the right state
     }
   }
 
@@ -731,6 +764,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
   dispose() {
     window.removeEventListener("resize", this.onResize);
+    clearTimeout(this.remoteTimeout);
     this.renderer.setAnimationLoop(null);
     this.remoteControl.dispose();
     this.controls.dispose();

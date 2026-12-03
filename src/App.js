@@ -115,7 +115,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
       {
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
-        buttonFile: "boutonnoir.glb", // e.g. "bouton-orange.glb"
+        buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         objectFile: "basket.glb",
@@ -137,7 +137,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
       {
         id: "green", //casquesafran
         color: "#7ec96a",
-        buttonFile: null, // e.g. "bouton-green.glb"
+        buttonFile: "boutonVert.glb", // e.g. "bouton-green.glb"
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         objectFile: "casque.glb",
@@ -161,13 +161,13 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonRotation: 0,
         objectFile: "corne.glb", }, 
 
-      // { id: "black", //fumée
-      //   color: "#000000",
-      //   buttonFile: null,
-      //   buttonPosition: { x: 0, y: 0, z: -2.1 },
-      //   buttonRotation: 0,
-      //   objectFile: null,
-      // }, 
+      { id: "black", //fumée
+        color: "#000000",
+        buttonFile: "boutonnoir.glb",
+        buttonPosition: { x: 0, y: 0, z: 0 },
+        buttonRotation: 0,
+        objectFile: "candelabre.glb",
+      }, 
     ];
     this.stations = configs.map((config) => ({
       ...config,

@@ -325,6 +325,18 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
   // }
   
    createLights() {
+    // ----- Light modes -----
+    // Every light is added with this.registerLight(light, { normal, black }):
+    //   normal: true = on the rest of the time
+    //   black:  true = on when the black animation is active
+    // Examples:
+    //   { normal: true,  black: false } → turns OFF when black is active
+    //   { normal: true,  black: true  } → always on
+    //   { normal: false, black: true  } → ONLY on when black is active
+    this.lights = [];
+    this.blackMode = this.blackMode ?? false;
+    this.lightFadeSpeed = 10; // how fast lights fade on/off (bigger = faster, 0 = instant)
+
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
     // const sunlight = new THREE.DirectionalLight("#FF8100", 5);
     // sunlight.position.set(-3, 7, 5);
@@ -374,7 +386,8 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     areaLight2.shadow.blurSamples = 16;             // flou plus lisse
     areaLight2.shadow.intensity = 0.9;              // ombres plus denses, comme dans Blender
     areaLight2.shadow.bias = -0.0005;               // évite les rayures sur les surfaces
-    this.scene.add(areaLight2);
+    // this.scene.add(areaLight2);
+    this.registerLight(areaLight2, { normal: true, black: false }); // turns off when black is active
 
     this.createGobo();
 
@@ -429,10 +442,42 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
 
     // The target must also be in the scene, otherwise the light doesn't aim at it.
     // this.scene.add(this.goboLight, this.goboLight.target);
+    // Gobo: stays on when black is active. Set normal: false if it should ONLY appear with black.
+    this.registerLight(this.goboLight, { normal: true, black: true });
 
     // Uncomment to see the cone of the light while you place it:
     // this.goboHelper = new THREE.SpotLightHelper(this.goboLight);
     // this.scene.add(this.goboHelper);
+  }
+
+  // Adds a light to the scene and remembers in which modes it is on.
+  registerLight(light, { normal = true, black = false } = {}) {
+    light.userData.baseIntensity = light.intensity; // its intensity when it is on
+    light.userData.modes = { normal, black };
+    // Start in the right state.
+    light.intensity = (this.blackMode ? black : normal) ? light.userData.baseIntensity : 0;
+    this.lights.push(light);
+    this.scene.add(light);
+    if (light.target) this.scene.add(light.target); // so spot/directional lights aim correctly
+  }
+
+  // Called when the black animation starts (true) or stops (false).
+  setBlackMode(active) {
+    this.blackMode = active;
+  }
+
+  // Fades each light towards its intensity for the current mode.
+  // We change the intensity instead of hiding the light: it's smoother and avoids a freeze.
+  updateLights(delta) {
+    if (!this.lights) return;
+    for (const light of this.lights) {
+      const { modes, baseIntensity } = light.userData;
+      const on = this.blackMode ? modes.black : modes.normal;
+      const target = on ? baseIntensity : 0;
+      light.intensity = this.lightFadeSpeed > 0
+        ? THREE.MathUtils.damp(light.intensity, target, this.lightFadeSpeed, delta)
+        : target;
+    }
   }
 
   createControls() {
@@ -486,6 +531,9 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
       const shouldPlay = senderCommand?.position === "down";
 
       station.animation.setPlaying(shouldPlay);
+
+      // The black animation also switches the lights (see registerLight in createLights).
+      if (station.id === "black") this.setBlackMode(shouldPlay);
     }
   }
 
@@ -500,6 +548,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     for (const item of this.decor) {
       if (item.mixer) item.mixer.update(delta);
     }
+    this.updateLights(delta);
   }
 
   resize() {

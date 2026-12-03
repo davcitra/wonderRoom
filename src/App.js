@@ -306,7 +306,10 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // { file: "MURS.glb" },
       // The wall material is pure black in the file (invisible on a black background):
       // "color" replaces it. A mid grey shows the color of the lights best.
-      { file: "MURS.glb", color: "#000000" },
+      // { file: "MURS.glb", color: "#000000" },
+      // Pure black absorbs all light: the murSpot (Light.js) can't show on it.
+      // Grey: the walls still look black where no light reaches them, but show the patch of light.
+      { file: "MURS.glb", color: "#ff822a" },
       { file: "gilet copie.glb" },
       // { file: "gilet.glb" },
     ];

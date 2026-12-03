@@ -92,7 +92,7 @@ export default class Lights {
       image: "png/imageGoboN3.png",   // ← your image in public/png/ (without this line = normal spot)
       // image: "png/imageGobo.png",
       color: "#ffffff",               // multiplied with the image colors
-      intensity: 600,
+      intensity: 1000,
       position: { x: 40, y: 30, z: 12 },
       target: { x: 10, y: 5, z: 5 },
       // target: { x: 0, y: 10, z: 5 },
@@ -134,7 +134,7 @@ export default class Lights {
     // The camera looks from the front (x and z positive) toward the center,
     // so "behind the table" = x and z negative, and the walls are even further back.
     const wallSpot = this.createSpotLight({
-      color: "#ff3c00",
+      color: "#ff6600",
       // intensity: 40,
       // position: { x: -0.5, y: -3, z: -1.5 },
       // target: { x: -4, y:1, z: -4 },
@@ -153,8 +153,28 @@ export default class Lights {
       helper: false,       // shows the cone to place it. Put false when it's in the right place.
     });
 
+    // ----- Wall light 2: between the table (blackbox) and the walls (MURS), aimed at the walls -----
+    // Placed halfway between the table and the part of the walls the camera sees.
+    // Checked on MURS.glb: the beam lands on the visible wall, about 19 units away.
+    // Careful: the walls must NOT be pure black (App.js, createDecor, MURS "color"),
+    // otherwise they reflect no light at all.
+    const murSpot = this.createSpotLight({
+      color: "#ffffff",
+      // intensity: 30,
+      intensity: 38,                              // with decay 1 below; raise it if too dark
+      position: { x: -9, y: -10, z: -9 },         // between the table and the walls
+      target: { x: -18.7, y: -26.8, z: -17.7 },   // the visible wall, just above the table on screen
+      angle: 20,          // width of the patch: 30° at 19 units ≈ a patch ~22 units wide
+      penumbra: 1.2,        // soft edge of the patch
+      decay: 1.5,           // fades slowly (with 2, it would need an intensity around 500)
+      distance: 0,
+      castShadow: false,  // no shadows: nothing blocks it on the way to the wall
+      shadow: { mapSize: 1024, near: 0.5, far: 40, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+      helper: false,       // shows the cone to place it. Put false when it's in the right place.
+    });
+
     const candle1 = this.createPointLight({
-      color: "#ff5309",
+      color: "#ff6709",
       intensity: 4,                  // ≈ Blender watts ÷ 12.6
       position: { x: 2.2, y: 4.7, z: 2.5 },
       decay: 2,
@@ -226,7 +246,8 @@ export default class Lights {
       // normal: [candle1, candle2, candle3],
       // normal: [backGround],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
-      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
+      // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
+      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, murSpot],
       black: [gobo],
     });
 

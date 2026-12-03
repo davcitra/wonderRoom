@@ -141,8 +141,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonRotation: 0,
         // objectFile: "basket.glb",
         objectFile: "BasketGood.glb",
-        // objectPosition: { x: -0.3, y: -0.1, z: -0.3 },
-        objectPosition: { x: 0, y: 0, z: 0 },
+        // objectPosition: { x: -0.11, y: -0.4, z: 0.65 },
+        objectPosition: { x: 0, y:0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
       },
@@ -297,8 +297,12 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // { file: "arbre.glb" },
       // { file: "nuage.glb", position: { x: 0, y: 2, z: 0 }, loop: true },
       // { file: "caillou.glb", rotation: 45, scale: 0.5, castShadow: false },
-      // { file: "blackbox.glb" },
-      { file: "MURS.glb" },
+      { file: "blackbox.glb" },
+      // { file: "MURS.glb" },
+      // The wall material is pure black in the file (invisible on a black background):
+      // "color" replaces it. A mid grey shows the color of the lights best.
+      { file: "MURS.glb", color: "#6b6b6b" },
+      { file: "gilet.glb" },
     ];
 
     this.decor = [];
@@ -323,6 +327,11 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
             if (!child.isMesh) return;
             child.castShadow = config.castShadow ?? true;
             child.receiveShadow = true;
+            // Optional: replace the color of the object's material(s).
+            if (config.color) {
+              const materials = Array.isArray(child.material) ? child.material : [child.material];
+              for (const material of materials) material.color?.set(config.color);
+            }
           });
           item.group.add(gltf.scene);
 

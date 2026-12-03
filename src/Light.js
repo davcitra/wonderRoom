@@ -47,8 +47,8 @@ export default class Lights {
     // Blender: Location (-9.02, -0.39401, -0.36101), Rotation (90.934°, 0°, 231.15°), #FF8100, 500 W.
     const areaSpot1 = this.createSpotLight({
       color: "#FF8100", //ROUGEAGAUCHE
-      // intensity: 159,                              // ≈ 500 W / π
-      intensity: 29,                              // ≈ 500 W / π
+      intensity: 159,                              // ≈ 500 W / π
+      // intensity: 29,                              // ≈ 500 W / π
       // Raised from the Blender height (y: -0.361): there, the table hides a single-point light.
       position: { x: -9.02, y: 1.2, z: 0.394 },
       target: { x: -2.012, y: -0.214, z: 6.039 },  // the point it aims at (from the Blender rotation)
@@ -73,8 +73,8 @@ export default class Lights {
     // Blender: Location (4.1274, 5.5328, 1.5699), Rotation (62.595°, -33.658°, 149.87°), #FFA464, 200 W.
     const areaSpot2 = this.createSpotLight({
       color: "#FFA464", //droiteclaire
-      // intensity: 64,                               // ≈ 200 W / π
-      intensity: 20,                               // ≈ 200 W / π
+      intensity: 64,                               // ≈ 200 W / π
+      // intensity: 20,                               // ≈ 200 W / π
       position: { x: 4.127, y: 1.57, z: -5.533 },
       target: { x: 0.796, y: -0.346, z: -2.334 },
       angle: 60,
@@ -126,7 +126,7 @@ export default class Lights {
       distance: 0,
       castShadow: true,              // careful: point light shadows are expensive (6 directions)
       // shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: true,
+      helper: false,
     });
 
     // ----- Wall light: a spot hidden BEHIND the table (blackbox), aimed at the walls (MURS) -----
@@ -135,16 +135,22 @@ export default class Lights {
     // so "behind the table" = x and z negative, and the walls are even further back.
     const wallSpot = this.createSpotLight({
       color: "#ff3c00",
-      intensity: 40,                           // raise it if the wall is too dark
-      position: { x: -0.5, y: -3, z: -1.5 },  // behind the table, low: hidden from the camera
-      target: { x: -4, y:1, z: -4 },        // a point ON the walls (further back and higher)
-      angle: 45,          // width of the patch of light on the wall
+      // intensity: 40,
+      // position: { x: -0.5, y: -3, z: -1.5 },
+      // target: { x: -4, y:1, z: -4 },
+      // angle: 45,
+      // The walls (MURSFOND) are a big block BELOW and BEHIND the scene: its top is at y ≈ -15.6.
+      // The part seen just behind the table is around (-10, -15.6, -10).
+      intensity: 250,                          // the wall is far (~15 units): it needs more power
+      position: { x: -3, y: -5, z: -3 },      // under/behind the table: hidden from the camera
+      target: { x: -10, y: -15, z: -5 },    // the part of the walls seen behind the table
+      angle: 25,          // width of the patch of light on the wall
       penumbra: 1,        // soft edge of the patch
       decay: 2,           // fades with distance (lower it, e.g. 1, if the far parts are too dark)
       distance: 0,
       castShadow: false,  // no shadows: lighter, and nothing blocks it on the way to the wall
       shadow: { mapSize: 1024, near: 0.5, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: true,       // shows the cone to place it. Put false when it's in the right place.
+      helper: false,       // shows the cone to place it. Put false when it's in the right place.
     });
 
     const candle1 = this.createPointLight({
@@ -155,7 +161,7 @@ export default class Lights {
       distance: 0,
       castShadow: true,              // careful: point light shadows are expensive (6 directions)
       shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: true,
+      helper: false,
     });
 
     const candle2 = this.createPointLight({
@@ -166,7 +172,7 @@ export default class Lights {
       distance: 0,
       castShadow: true,              // careful: point light shadows are expensive (6 directions)
       shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: true,
+      helper: false,
     });
 
     const candle3 = this.createPointLight({
@@ -177,7 +183,7 @@ export default class Lights {
       distance: 0,
       castShadow: true,              // careful: point light shadows are expensive (6 directions)
       shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: true,
+      helper: false,
     });
 
     // ----- Soft light from above and below (the very first "ambient" light) -----
@@ -220,7 +226,7 @@ export default class Lights {
       // normal: [candle1, candle2, candle3],
       // normal: [backGround],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
-      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, wallSpot],
+      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
       black: [gobo],
     });
 

@@ -2,8 +2,11 @@ import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";   // ← cette ligne
 // Everything from "three/webgpu", used for the gobo light (ProjectorLight, if your Three.js version has it).
 import * as THREE_WEBGPU from "three/webgpu";
+// Shader helpers used by the post-processing (contact shadows + glow).
+import * as TSL from "three/tsl";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 // import FloorTexture from "./FloorTexture.js"; // floor hidden, see createFloor()
 import Button3D from "./Button3D.js";
 import ModelButton from "./ModelButton.js";
@@ -28,6 +31,7 @@ export default class App {
     this.setupEvents();
     this.resize();
     this.startAnimation();
+    this.createPostProcessing();
   }
 
   readUrlParams() {
@@ -89,11 +93,24 @@ export default class App {
   this.renderer = new WebGPURenderer({ antialias: true });
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-  this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 // this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
+  // Color management like Blender 4 (View Transform = AgX). ACES made the reds too saturated and "burnt".
+  this.renderer.toneMapping = THREE.AgXToneMapping;
+  this.renderer.toneMappingExposure = 1; // = Blender Exposure 0. Exposure 1 in Blender = 2 here.
 this.renderer.shadowMap.enabled = true;
-this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
+// this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
+
+// Shadow type: uncomment ONE line.
+// - Basic   : sharp and pixelated, fastest. shadow.radius does nothing.
+// - PCF     : smooth edges. shadow.radius sets the blur (up to ~8).
+// - PCFSoft : a bit softer than PCF, fixed blur. shadow.radius does nothing.
+// - VSM     : very blurry with radius + blurSamples, but creates steps and halos.
+// this.renderer.shadowMap.type = THREE.BasicShadowMap;
+this.renderer.shadowMap.type = THREE.PCFShadowMap;
+// this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// this.renderer.shadowMap.type = THREE.VSMShadowMap;
   // this.renderer.shadowMap.enabled = true;
   document.body.appendChild(this.renderer.domElement);
 
@@ -129,6 +146,8 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
         buttonFile: "boutonrose.glb", // e.g. "bouton-pink.glb"
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
+        // Glow of the button, following the switch animation (material name from Blender).
+        buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
         objectFile: "animVoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
@@ -218,7 +237,8 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
       };
 
       if (station.buttonFile) {
-        station.button = new ModelButton({ ...common, file: station.buttonFile });
+        // station.button = new ModelButton({ ...common, file: station.buttonFile });
+        station.button = new ModelButton({ ...common, file: station.buttonFile, glow: station.buttonGlow });
       } else {
         station.button = new Button3D({ ...common, size: 1, height, color: station.color });
         station.button.mesh.castShadow = true;
@@ -335,7 +355,7 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     //   { normal: false, black: true  } → ONLY on when black is active
     this.lights = [];
     this.blackMode = this.blackMode ?? false;
-    this.lightFadeSpeed = 10; // how fast lights fade on/off (bigger = faster, 0 = instant)
+    this.lightFadeSpeed = 4; // how fast lights fade on/off (bigger = faster, 0 = instant)
 
     const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
     // const sunlight = new THREE.DirectionalLight("#FF8100", 5);
@@ -387,7 +407,38 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     areaLight2.shadow.intensity = 0.9;              // ombres plus denses, comme dans Blender
     areaLight2.shadow.bias = -0.0005;               // évite les rayures sur les surfaces
     // this.scene.add(areaLight2);
-    this.registerLight(areaLight2, { normal: true, black: false }); // turns off when black is active
+    // this.registerLight(areaLight2, { normal: true, black: false }); // turns off when black is active
+
+    // ----- Blender area lights, converted to spot lights at their real Blender position -----
+    // (A spot light keeps the position and the fading with distance of the Blender lamp.)
+
+    // Area light 1: orange, low, from the left.
+    // Blender: Location (-9.02, -0.39401, -0.36101), Rotation (90.934°, 0°, 231.15°), #FF8100, 500 W.
+    const areaSpot1 = this.createAreaSpot({
+      color: "#FF8100",
+      intensity: 159,                              // ≈ 500 W / π, adjust by eye
+      // position: { x: -9.02, y: -0.361, z: 0.394 },  // exact Blender position: hidden by the table here
+      // Raised: in Blender the area light is a big panel that sticks out above the table,
+      // a spot light is a single point, so at the Blender height the table hides it.
+      // Put back y: -0.361 if your lamp is small, or adjust y until the left side is lit.
+      position: { x: -9.02, y: 1.2, z: 0.394 },
+      target: { x: -2.012, y: -0.214, z: 6.039 },  // calculated from the Blender rotation
+    });
+    this.registerLight(areaSpot1, { normal: true, black: false });
+
+    // Area light 2: warm, from the back right.
+    // Blender: Location (4.1274, 5.5328, 1.5699), Rotation (62.595°, -33.658°, 149.87°), #FFA464, 200 W.
+    const areaSpot2 = this.createAreaSpot({
+      color: "#FFA464",
+      intensity: 64,                               // ≈ 200 W / π, adjust by eye
+      position: { x: 4.127, y: 1.57, z: -5.533 },
+      target: { x: 0.796, y: -0.346, z: -2.334 },  // calculated from the Blender rotation
+    });
+    this.registerLight(areaSpot2, { normal: true, black: false });
+
+    // Soft light coming from everywhere + reflections, like Blender's World / bounced light.
+    // Turned off: it lit the whole scene at full strength from every side and made it flat.
+    // this.createEnvironment();
 
     this.createGobo();
 
@@ -450,6 +501,90 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     // this.scene.add(this.goboHelper);
   }
 
+  // A spot light that imitates a Blender area light: wide, very soft edge, realistic fading, soft shadows.
+  createAreaSpot({ color, intensity, position, target, angle = 60 }) {
+    const light = new THREE.SpotLight(color, intensity);
+    light.position.set(position.x, position.y, position.z);
+    light.target.position.set(target.x, target.y, target.z);
+    light.angle = THREE.MathUtils.degToRad(angle); // an area light lights very wide
+    light.penumbra = 1;                             // no visible edge of the cone
+    light.decay = 2;                                // fades with distance like in Blender
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 40;
+    light.shadow.radius = 5;                        // shadow blur (PCF)
+    light.shadow.bias = -0.0005;                    // avoids stripes on flat surfaces
+    light.shadow.normalBias = 0.03;                 // avoids the grid pattern on curved surfaces
+    return light;
+  }
+
+  // Environment lighting: a neutral "studio room" that lights everything softly from all sides
+  // and gives glossy objects (the cone, the pens) something to reflect.
+  // It replaces the bounced light that Blender (Cycles) calculates and Three.js doesn't.
+  createEnvironment() {
+    this.envIntensity = 0.15; // 0 = none, 0.3 = clearly visible fill light
+    this.scene.environmentIntensity = this.blackMode ? 0 : this.envIntensity;
+
+    // The WebGPU renderer must be ready before we can build the environment.
+    Promise.resolve(this.renderer.init?.()).then(() => {
+      try {
+        const Generator = this.renderer.backend ? THREE_WEBGPU.PMREMGenerator : THREE.PMREMGenerator;
+        const pmrem = new Generator(this.renderer);
+        this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        this.scene.environment = this.envTexture;
+        pmrem.dispose();
+      } catch (error) {
+        console.warn("Environment: could not be created, the scene works without it.", error);
+      }
+    });
+  }
+
+  // Post-processing, applied to the whole image after it is rendered:
+  // - ambient occlusion: dark contact shadows where objects touch or are close (removes the flat look)
+  // - bloom: glow around very bright things (candle flames, button screens), like Blender's Bloom/Glare
+  // If anything is not supported by your version of Three.js, the scene simply renders without it.
+  async createPostProcessing() {
+    const settings = {
+      ambientOcclusion: true,  // contact shadows
+      bloom: true,             // glow
+      bloomStrength: 0.6,      // how strong the glow is
+      bloomRadius: 0.4,        // how far the glow spreads
+      bloomThreshold: 0.9,     // only things brighter than this glow (lower = more things glow)
+    };
+
+    try {
+      const PostClass = THREE_WEBGPU.PostProcessing ?? THREE_WEBGPU.RenderPipeline;
+      if (!this.renderer.backend || !PostClass) throw new Error("needs the WebGPURenderer");
+
+      const post = new PostClass(this.renderer);
+      const scenePass = TSL.pass(this.scene, this.camera);
+      let image = scenePass.getTextureNode("output");
+
+      if (settings.ambientOcclusion) {
+        const { ao } = await import("three/addons/tsl/display/GTAONode.js");
+        scenePass.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView }));
+        const color = scenePass.getTextureNode("output");
+        const aoPass = ao(scenePass.getTextureNode("depth"), scenePass.getTextureNode("normal"), this.camera);
+        // Darken the image where the occlusion is.
+        image = TSL.vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a);
+      }
+
+      if (settings.bloom) {
+        const { bloom } = await import("three/addons/tsl/display/BloomNode.js");
+        const bloomPass = bloom(image, settings.bloomStrength, settings.bloomRadius, settings.bloomThreshold);
+        image = image.add(bloomPass);
+      }
+
+      post.outputNode = image;
+      this.post = post;
+      console.log("Post-processing: on");
+    } catch (error) {
+      this.post = null;
+      console.warn("Post-processing: not available, rendering without it.", error);
+    }
+  }
+
   // Adds a light to the scene and remembers in which modes it is on.
   registerLight(light, { normal = true, black = false } = {}) {
     light.userData.baseIntensity = light.intensity; // its intensity when it is on
@@ -470,6 +605,13 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
   // We change the intensity instead of hiding the light: it's smoother and avoids a freeze.
   updateLights(delta) {
     if (!this.lights) return;
+    // The environment light also turns off in black mode.
+    if (this.envIntensity !== undefined) {
+      const envTarget = this.blackMode ? 0 : this.envIntensity;
+      this.scene.environmentIntensity = this.lightFadeSpeed > 0
+        ? THREE.MathUtils.damp(this.scene.environmentIntensity, envTarget, this.lightFadeSpeed, delta)
+        : envTarget;
+    }
     for (const light of this.lights) {
       const { modes, baseIntensity } = light.userData;
       const on = this.blackMode ? modes.black : modes.normal;
@@ -573,7 +715,18 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     this.controls.update();
     for (const station of this.stations) station.button.update();
     this.updateAnimations();
-    this.renderer.render(this.scene, this.camera);
+    // this.renderer.render(this.scene, this.camera);
+    if (this.post) {
+      try {
+        this.post.render();
+      } catch (error) {
+        // If the post-processing fails, go back to the normal rendering.
+        console.warn("Post-processing: error, rendering without it.", error);
+        this.post = null;
+      }
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   dispose() {
@@ -600,6 +753,8 @@ this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
     // this.floor.material.dispose();
     // this.floorTexture.dispose();
     if (this.goboTexture) this.goboTexture.dispose();
+    if (this.envTexture) this.envTexture.dispose();
+    if (this.post?.dispose) this.post.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

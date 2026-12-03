@@ -6,9 +6,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // so App.js can use one or the other.
 // The .glb must contain ONE animation going from "up" (first frame) to "down" (last frame).
 export default class ModelButton extends EventTarget {
-  constructor({ file, camera, domElement, path = "gltf/", mode = "momentary", speed = 1 }) {
+  // glow (optional): makes a material of the button glow, following the switch animation.
+  //   { material: "BoutonRose", color: "#ff00ff", intensity: 3 }
+  //   material = the name of the material in Blender, color = glow color, intensity = max glow.
+  // constructor({ file, camera, domElement, path = "gltf/", mode = "momentary", speed = 1 }) {
+  constructor({ file, camera, domElement, path = "gltf/", mode = "momentary", speed = 1, glow = null }) {
     super();
     this.file = file;
+    this.glow = glow;
+    this.glowMaterials = [];
     this.camera = camera;
     this.domElement = domElement;
     this.mode = mode;
@@ -60,9 +66,25 @@ export default class ModelButton extends EventTarget {
         if (material.emissive) {
           this.materials.push({ material, emissive: material.emissive.clone() });
         }
+        // The material that should glow.
+        if (this.glow && material.name === this.glow.material && material.emissive) {
+          material.emissive.set(this.glow.color);
+          material.emissiveIntensity = 0;
+          this.glowMaterials.push(material);
+        }
       }
     });
     this.mesh.add(model);
+
+    if (this.glow && this.glowMaterials.length === 0) {
+      const names = new Set();
+      model.traverse((child) => {
+        if (!child.isMesh) return;
+        const list = Array.isArray(child.material) ? child.material : [child.material];
+        for (const material of list) names.add(material.name);
+      });
+      console.warn(`ModelButton: no material "${this.glow.material}" in ${this.file}. Materials found:`, [...names]);
+    }
 
     if (this.disposed) {
       this.dispose();
@@ -146,6 +168,15 @@ export default class ModelButton extends EventTarget {
       this.playTowards(down);
     }
     if (this.mixer) this.mixer.update(delta);
+
+    // Glow follows the switch: 0 when up (start of the animation), full when down (end).
+    if (this.glowMaterials.length > 0) {
+      const progress = this.action
+        ? this.action.time / this.action.getClip().duration
+        : (down ? 1 : 0);
+      const intensity = THREE.MathUtils.clamp(progress, 0, 1) * this.glow.intensity;
+      for (const material of this.glowMaterials) material.emissiveIntensity = intensity;
+    }
 
     const hovered = this.isHit(this.pointerEvent);
     if (hovered !== this.hovered) {

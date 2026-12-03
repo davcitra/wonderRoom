@@ -193,7 +193,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "corne.glb", }, 
-        objectFile: "raisins.glb", }, 
+        // objectFile: "raisins.glb", }, 
+         objectFile: "CorneRaisins.glb", }, 
 
       { id: "black", //fumée
         color: "#000000",

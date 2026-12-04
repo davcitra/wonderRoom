@@ -10,8 +10,10 @@ export default class FbxAnimation {
   // x, y, z: offset of the whole animated object (on top of its Blender position).
   // rotation: turn around the vertical axis, in degrees.
   // constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1, reverse = true }) {
-  constructor({ file, color, path = "gltf/", x = 0, y = 0, z = 0, rotation = 0, scale = 1, reverse = true }) {
-    this.reverse = reverse;
+  constructor({ file, color, path = "gltf/", x = 0, y = 0, z = 0, rotation = 0, scale = 1, reverse = true, loopWhilePlaying = false, loopRestartDelayMs = 0 }) {
+    this.loopWhilePlaying = loopWhilePlaying;
+    this.loopRestartDelayMs = loopRestartDelayMs;
+    this.reverse = reverse && !loopWhilePlaying;
     this.group = new THREE.Group();
     // this.group.position.set(x, 0, z);
     // Always move the GROUP, not the object inside: the animation rewrites the object's position every frame.
@@ -22,6 +24,8 @@ export default class FbxAnimation {
     this.actions = []; // all the animations of the file
     this.playing = false;
     this.disposed = false;
+    this.restartTimer = null;
+    this.completedActions = new Set();
 
     new GLTFLoader().setPath(path).load(file, (gltf) => {
       const object = gltf.scene;
@@ -56,7 +60,7 @@ export default class FbxAnimation {
         this.mixer = new THREE.AnimationMixer(object);
         this.actions = clips.map((clip) => {
           const action = this.mixer.clipAction(clip);
-          if (this.reverse) {
+          if (this.reverse || this.loopWhilePlaying) {
             action.setLoop(THREE.LoopOnce, 1);
             action.clampWhenFinished = true; // stay on the last frame instead of resetting
           }
@@ -68,9 +72,35 @@ export default class FbxAnimation {
             action.timeScale = this.playing ? 1 : -1;
             action.paused = false;
           }
+          if (this.loopWhilePlaying && this.pendingInstant) {
+            action.time = this.playing ? clip.duration : 0;
+            action.paused = true;
+          }
           return action;
         });
         this.action = this.actions[0]; // kept for compatibility
+        if (this.loopWhilePlaying) {
+          this.mixer.addEventListener("finished", (event) => {
+            this.completedActions.add(event.action);
+            if (!this.playing || this.completedActions.size < this.actions.length) return;
+
+            const restart = () => {
+              this.restartTimer = null;
+              if (!this.playing) return;
+              this.completedActions.clear();
+              for (const action of this.actions) {
+                action.reset();
+                action.timeScale = 1;
+                action.play();
+              }
+            };
+            if (this.loopRestartDelayMs > 0) {
+              this.restartTimer = setTimeout(restart, this.loopRestartDelayMs);
+            } else {
+              restart();
+            }
+          });
+        }
         this.pendingInstant = false;
         // Appliquer la première image évite d'afficher la pose en T avant le clic.
         this.mixer.update(0);
@@ -130,12 +160,23 @@ export default class FbxAnimation {
   // }
 
   setPlaying(playing, instant = false) {
+    const wasPlaying = this.playing;
     this.playing = playing;
+    if (this.loopWhilePlaying && (wasPlaying !== playing || instant)) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
     if (!this.actions || this.actions.length === 0) {
       // Not loaded yet: remember to jump when it is.
       if (instant) this.pendingInstant = true;
       return;
     }
+    if (this.loopWhilePlaying && wasPlaying === playing && !instant) return;
+    const restartFinishedCycle = this.loopWhilePlaying
+      && playing
+      && !wasPlaying
+      && this.actions.every((action) => !action.isRunning());
+    if (restartFinishedCycle) this.completedActions.clear();
 
     // Same thing for every animation of the file.
     for (const action of this.actions) {
@@ -148,6 +189,23 @@ export default class FbxAnimation {
         action.timeScale = playing ? 1 : -1;
         action.paused = false;
         action.play();
+      } else if (this.loopWhilePlaying) {
+        action.timeScale = 1;
+        if (instant) {
+          action.time = playing ? action.getClip().duration : 0;
+          action.paused = true;
+        } else if (playing) {
+          if (restartFinishedCycle) {
+            action.reset();
+          } else if (this.completedActions.has(action)) {
+            action.paused = true;
+            continue;
+          }
+          action.play();
+          action.paused = false;
+        } else if (!action.isRunning()) {
+          action.paused = true;
+        }
       } else {
         action.paused = !playing;
       }
@@ -163,14 +221,16 @@ export default class FbxAnimation {
 
   update(delta) {
     if (!this.mixer) return;
-    // In reverse mode the mixer must keep running when stopped, so it can rewind.
-    if (this.reverse || this.playing) {
+    // Keep updating for reverse playback and to let an in-progress cycle finish after OFF.
+    if (this.reverse || this.loopWhilePlaying || this.playing) {
       this.mixer.update(delta);
     }
   }
 
   dispose() {
     this.disposed = true;
+    clearTimeout(this.restartTimer);
+    this.restartTimer = null;
     if (this.mixer) this.mixer.stopAllAction();
     this.group.traverse((child) => {
       if (!child.isMesh) return;

@@ -489,6 +489,7 @@ export default class App {
       bloomStrength: 0.6, // how strong the glow is
       bloomRadius: 0.4, // how far the glow spreads
       bloomThreshold: 0.9, // only things brighter than this glow (lower = more things glow)
+      grainStrength: 0.015, // subtle monochrome film grain
     };
 
     try {
@@ -535,6 +536,11 @@ export default class App {
         );
         image = image.add(bloomPass);
       }
+
+      const grain = TSL.rand(TSL.viewportCoordinate)
+        .sub(0.5)
+        .mul(settings.grainStrength);
+      image = TSL.vec4(image.rgb.add(grain), image.a);
 
       post.outputNode = image;
       this.post = post;

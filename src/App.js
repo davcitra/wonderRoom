@@ -202,9 +202,11 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonGlow: { color: "#ffffff", intensity: 3 }, // a black glow isn't visible, so white
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
-        objectFile: "candelabre.glb",
+        // objectFile: "candelabre.glb",
+        // objectFile: "briquet.glb",
+        objectFile: "chandelier.glb",
         // objectPosition: { x: -0, y: -2, z: 2 },
-        // objectScale: 1.3,
+        objectScale: 1.3,
         // objectRotation:80,
       }, 
     ];

@@ -173,38 +173,39 @@ export default class Lights {
       helper: false,       // shows the cone to place it. Put false when it's in the right place.
     });
 
-    const candle1 = this.createPointLight({
-      color: "#ff6709",
-      intensity: 4,                  // ≈ Blender watts ÷ 12.6
-      position: { x: 2.2, y: 4.7, z: 2.5 },
-      decay: 2,
-      distance: 0,
-      castShadow: true,              // careful: point light shadows are expensive (6 directions)
-      shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: false,
-    });
-
-    const candle2 = this.createPointLight({
-      color: "#ff5309",
-      intensity: 1,                  // ≈ Blender watts ÷ 12.6
-      position: { x: 3.5, y: 4.7, z: 1.6 },
-      decay: 2,
-      distance: 0,
-      castShadow: true,              // careful: point light shadows are expensive (6 directions)
-      shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: false,
-    });
-
-    const candle3 = this.createPointLight({
-      color: "#ff5309",
-      intensity: 1,                  // ≈ Blender watts ÷ 12.6
-      position: { x: 4.9, y: 4.5, z:0.8 },
-      decay: 2,
-      distance: 0,
-      castShadow: true,              // careful: point light shadows are expensive (6 directions)
-      shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-      helper: false,
-    });
+    // Candle lights: turned off, the shader flames (CandleFlames.js) replace them.
+    // const candle1 = this.createPointLight({
+    //   color: "#ff6709",
+    //   intensity: 4,                  // ≈ Blender watts ÷ 12.6
+    //   position: { x: 2.2, y: 4.7, z: 2.5 },
+    //   decay: 2,
+    //   distance: 0,
+    //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
+    //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+    //   helper: false,
+    // });
+    //
+    // const candle2 = this.createPointLight({
+    //   color: "#ff5309",
+    //   intensity: 1,                  // ≈ Blender watts ÷ 12.6
+    //   position: { x: 3.5, y: 4.7, z: 1.6 },
+    //   decay: 2,
+    //   distance: 0,
+    //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
+    //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+    //   helper: false,
+    // });
+    //
+    // const candle3 = this.createPointLight({
+    //   color: "#ff5309",
+    //   intensity: 1,                  // ≈ Blender watts ÷ 12.6
+    //   position: { x: 4.9, y: 4.5, z:0.8 },
+    //   decay: 2,
+    //   distance: 0,
+    //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
+    //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+    //   helper: false,
+    // });
 
     // ----- Soft light from above and below (the very first "ambient" light) -----
     const ambient = this.createHemisphereLight({
@@ -247,7 +248,8 @@ export default class Lights {
       // normal: [backGround],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
-      normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, murSpot],
+      // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, murSpot],
+      normal: [areaSpot1, areaSpot2, murSpot], // candle lights removed (see above)
       black: [gobo],
     });
 

@@ -12,6 +12,7 @@ import Lights from "./Light.js"; // all the lights of the scene
 import Button3D from "./Button3D.js";
 import ModelButton from "./ModelButton.js";
 import FbxAnimation from "./FbxAnimation.js";
+import CandleFlames from "./CandleFlames.js"; // shader flames + smoke on the black station
 import RemoteControl from "./RemoteControl.js";
 
 export default class App {
@@ -24,6 +25,7 @@ export default class App {
     this.createFloor();
     this.createButtons();
     this.createAnimations();
+    this.createCandles();
     this.createDecor();
     // Lights before Firebase, so they exist when the first state arrives.
     this.createLights();
@@ -136,7 +138,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
         buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
-        buttonGlow: { color: "#ff5e00", intensity: 5 }, // no material name = materials containing "bouton"
+        buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         // objectFile: "basket.glb",
@@ -155,7 +157,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonRotation: 0,
         // Glow of the button, following the switch animation (material name from Blender).
         // buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
-        buttonGlow: { color: "#ff00ff", intensity: 4 }, // finds "BoutonRose" automatically
+        buttonGlow: { color: "#ff00ff", intensity: 3 }, // finds "BoutonRose" automatically
         // objectFile: "animVoiture.glb",
         objectFile: "coneetvoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
@@ -179,7 +181,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonFile: "boutonbleu.glb",
         // buttonGlow: { color: "#4d66ff", intensity: 3 },
         // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
-        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 5 },
+        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
         objectPosition: { x: 0, y: 0, z: 0 },
@@ -189,7 +191,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       { id: "red", //raisin
         color: "#851515",
         buttonFile: "boutonrouge.glb",
-        buttonGlow: { color: "#ff1a1a", intensity: 5 },
+        buttonGlow: { color: "#ff1a1a", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "corne.glb", }, 
@@ -205,9 +207,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         // objectFile: "candelabre.glb",
         // objectFile: "briquet.glb",
         objectFile: "chandelier.glb",
-        objectPosition: { x: 2, y: -2, z:-2 },
+        // objectPosition: { x: -0, y: -2, z: 2 },
         objectScale: 1.4,
-        objectRotation:0,
+        objectRotation:10,
       }, 
     ];
     this.stations = configs.map((config) => ({
@@ -293,6 +295,36 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       });
       this.scene.add(station.animation.group);
     }
+  }
+
+  // Flames on top of the candles / lighters of the black station (see CandleFlames.js).
+  // They follow the melting animation, go out at its end with white smoke, and light again in reverse.
+  // Sizes are in scene units: adjust height / width / offset by eye.
+  createCandles() {
+    const black = this.stations.find((station) => station.id === "black");
+    if (!black) return;
+    this.candles = new CandleFlames({
+      animation: black.animation,
+      camera: this.camera,
+
+      // ===== WHERE THE 3 FLAMES ARE: change x, y, z here =====
+      // Same coordinates as the lights in Light.js (Blender X, Y, Z = here x: X, y: Z, z: -Y).
+      // y = height of the wick. drop = how far the flame goes down while the candle melts.
+      // Start values = the old candle lights: move them until the red balls sit on the wicks.
+      positions: [
+        { x: 2.2, y: 4.7, z: 2.5, drop: 0 },
+        { x: 3.5, y: 4.7, z: 1.6, drop: 0 },
+        { x: 4.9, y: 4.5, z: 0.8, drop: 0 },
+      ],
+      markers: true, // red balls to help placing the flames. Put false when they're in place.
+      // ========================================================
+
+      height: 0.3,
+      width: 0.08,
+      offset: { x: 0, y: -0.02, z: 0 },
+      intensity: 1, // around 0.8 = almost no bloom around the flames
+    });
+    this.scene.add(this.candles.group);
   }
 
   createDecor() {
@@ -512,6 +544,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     for (const station of this.stations) {
       station.animation.update(delta);
     }
+    // After the animations, so the flames sit on the candles' new positions.
+    this.candles?.update(delta);
     for (const item of this.decor) {
       if (item.mixer) item.mixer.update(delta);
     }
@@ -581,6 +615,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // this.floorTexture.dispose();
     // if (this.goboTexture) this.goboTexture.dispose();
     // if (this.envTexture) this.envTexture.dispose();
+    this.candles?.dispose();
     this.sceneLights?.dispose();
     if (this.post?.dispose) this.post.dispose();
     this.renderer.dispose();

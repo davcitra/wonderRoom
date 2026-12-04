@@ -139,7 +139,7 @@ export default class App {
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
         buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
-        buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
+        buttonGlow: { color: "#ff5e00", intensity: 4 }, // no material name = materials containing "bouton"
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "basket.glb",
@@ -162,7 +162,7 @@ export default class App {
         buttonRotation: 0,
         // Glow of the button, following the switch animation (material name from Blender).
         // buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
-        buttonGlow: { color: "#ff00ff", intensity: 3 }, // finds "BoutonRose" automatically
+        buttonGlow: { color: "#ff00ff", intensity: 4 }, // finds "BoutonRose" automatically
         loopWhilePlaying: true,
         loopRestartDelayMs: 300,
         objectFile: "coneetvoiture.glb",
@@ -192,7 +192,7 @@ export default class App {
         buttonGlow: {
           material: "Material.014",
           color: "#4d66ff",
-          intensity: 3,
+          intensity: 5,
         },
         buttonPosition: { x: 0, y: 0, z: 0 },
         // buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
@@ -206,7 +206,7 @@ export default class App {
         id: "red", //raisin
         color: "#851515",
         buttonFile: "boutonrouge.glb",
-        buttonGlow: { color: "#ff1a1a", intensity: 3 },
+        buttonGlow: { color: "#ff1a1a", intensity: 5 },
         loopWhilePlaying: true,
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
@@ -219,7 +219,7 @@ export default class App {
         id: "black", //fumée
         color: "#000000",
         buttonFile: "boutonnoir.glb",
-        buttonGlow: { color: "#ffffff", intensity: 3 }, // a black glow isn't visible, so white
+        buttonGlow: { color: "#ffffff", intensity: 2 }, // a black glow isn't visible, so white
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "candelabre.glb",

@@ -158,7 +158,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         // Glow of the button, following the switch animation (material name from Blender).
         // buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
         buttonGlow: { color: "#ff00ff", intensity: 3 }, // finds "BoutonRose" automatically
-        // objectFile: "animVoiture.glb",
+        loopWhilePlaying: true,
+        loopRestartDelayMs: 300,
         objectFile: "coneetvoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
@@ -194,6 +195,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         color: "#851515",
         buttonFile: "boutonrouge.glb",
         buttonGlow: { color: "#ff1a1a", intensity: 3 },
+        loopWhilePlaying: true,
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "corne.glb", }, 
@@ -295,6 +297,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         z: p.z,
         rotation: station.objectRotation ?? 0,
         scale: station.objectScale ?? 1,
+        loopWhilePlaying: station.loopWhilePlaying ?? false,
+        loopRestartDelayMs: station.loopRestartDelayMs ?? 0,
       });
       this.scene.add(station.animation.group);
     }

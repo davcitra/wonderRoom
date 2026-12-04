@@ -24,5 +24,3 @@ dist-ssr
 *.sw?
 config/firebaseConfig.js
 public/gltf/frixiontexture.glb
-public/gltf/frixiontest.glb
-public/gltf/blackbox.glb

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { WebGPURenderer } from "three/webgpu";   // ← cette ligne
+import { WebGPURenderer } from "three/webgpu"; // ← cette ligne
 // Everything from "three/webgpu", used for the gobo light (ProjectorLight, if your Three.js version has it).
 import * as THREE_WEBGPU from "three/webgpu";
 // Shader helpers used by the post-processing (contact shadows + glow).
@@ -78,7 +78,7 @@ export default class App {
   //   this.camera.lookAt(0, 0, 0);
   // }
 
-   createCamera() {
+  createCamera() {
     this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
     this.camera.position.set(8, 11.5, 8);
     this.camera.lookAt(0, 0, 0);
@@ -94,36 +94,36 @@ export default class App {
   // }
 
   createRenderer() {
-  // this.renderer = new THREE.WebGLRenderer({ antialias: true });
-  this.renderer = new WebGPURenderer({ antialias: true });
-  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new WebGPURenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-// this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
-  // Color management like Blender 4 (View Transform = AgX). ACES made the reds too saturated and "burnt".
-  this.renderer.toneMapping = THREE.AgXToneMapping;
-  this.renderer.toneMappingExposure = 1; // = Blender Exposure 0. Exposure 1 in Blender = 2 here.
-this.renderer.shadowMap.enabled = true;
-// this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
+    // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // this.renderer.toneMapping = THREE.AgXToneMapping;   // comme Blender 4
+    // Color management like Blender 4 (View Transform = AgX). ACES made the reds too saturated and "burnt".
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1; // = Blender Exposure 0. Exposure 1 in Blender = 2 here.
+    this.renderer.shadowMap.enabled = true;
+    // this.renderer.shadowMap.type = THREE.VSMShadowMap;   // ombres douces
 
-// Shadow type: uncomment ONE line.
-// - Basic   : sharp and pixelated, fastest. shadow.radius does nothing.
-// - PCF     : smooth edges. shadow.radius sets the blur (up to ~8).
-// - PCFSoft : a bit softer than PCF, fixed blur. shadow.radius does nothing.
-// - VSM     : very blurry with radius + blurSamples, but creates steps and halos.
-// this.renderer.shadowMap.type = THREE.BasicShadowMap;
-this.renderer.shadowMap.type = THREE.PCFShadowMap;
-// this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// this.renderer.shadowMap.type = THREE.VSMShadowMap;
-  // this.renderer.shadowMap.enabled = true;
-  document.body.appendChild(this.renderer.domElement);
+    // Shadow type: uncomment ONE line.
+    // - Basic   : sharp and pixelated, fastest. shadow.radius does nothing.
+    // - PCF     : smooth edges. shadow.radius sets the blur (up to ~8).
+    // - PCFSoft : a bit softer than PCF, fixed blur. shadow.radius does nothing.
+    // - VSM     : very blurry with radius + blurSamples, but creates steps and halos.
+    // this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // this.renderer.shadowMap.type = THREE.VSMShadowMap;
+    // this.renderer.shadowMap.enabled = true;
+    document.body.appendChild(this.renderer.domElement);
 
-  // Affiche dans la console si c'est vraiment WebGPU qui tourne.
-  this.renderer.init().then(() => {
-    console.log("WebGPU :", this.renderer.backend.isWebGPUBackend === true);
-  });
-}
+    // Affiche dans la console si c'est vraiment WebGPU qui tourne.
+    this.renderer.init().then(() => {
+      console.log("WebGPU :", this.renderer.backend.isWebGPUBackend === true);
+    });
+  }
 
   createStations() {
     // All models in one place: for each color, its button model and the object it triggers.
@@ -133,19 +133,24 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // - objectPosition: offset of the object on each axis, on top of its Blender position
     //   (x = left/right, y = down/up, z = away/toward you). Blender (X, Y, Z) = Three.js (X, Z, -Y).
     // - objectRotation: turn around the vertical axis, in degrees. objectScale: size (1 = as in Blender).
+    const orangeFaceReverseDelayMs = 700; // Ajuster ici le décalage du rewind (en ms).
     const configs = [
       {
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
         buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
         buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
-        buttonPosition: { x: 0, y: 0, z:0 },
+        buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "basket.glb",
         // objectFile: "BasketGood.glb",
         objectFile: "orange.glb",
+        reverseDelayMsByClip: {
+          BasketFace1Action: orangeFaceReverseDelayMs,
+          BasketFace2Action: orangeFaceReverseDelayMs,
+        },
         // objectPosition: { x: -0.11, y: -0.4, z: 0.65 },
-        objectPosition: { x: 0, y:0, z: 0 },
+        objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
       },
@@ -178,31 +183,40 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         objectRotation: 0,
         objectScale: 1,
       },
-      { id: "blue", //frixion
+      {
+        id: "blue", //frixion
         color: "#6a73c9",
         buttonFile: "boutonbleu.glb",
         // buttonGlow: { color: "#4d66ff", intensity: 3 },
         // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
-        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 3 },
+        buttonGlow: {
+          material: "Material.014",
+          color: "#4d66ff",
+          intensity: 3,
+        },
         buttonPosition: { x: 0, y: 0, z: 0 },
         // buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
-        buttonRotation: 0, objectFile: "Stylo.glb", //stylochelou
+        buttonRotation: 0,
+        objectFile: "Stylo.glb", //stylochelou
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
       },
-      { id: "red", //raisin
+      {
+        id: "red", //raisin
         color: "#851515",
         buttonFile: "boutonrouge.glb",
         buttonGlow: { color: "#ff1a1a", intensity: 3 },
         loopWhilePlaying: true,
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
-        // objectFile: "corne.glb", }, 
-        // objectFile: "raisins.glb", }, 
-         objectFile: "CorneRaisins.glb", }, 
+        // objectFile: "corne.glb", },
+        // objectFile: "raisins.glb", },
+        objectFile: "CorneRaisins.glb",
+      },
 
-      { id: "black", //fumée
+      {
+        id: "black", //fumée
         color: "#000000",
         buttonFile: "boutonnoir.glb",
         buttonGlow: { color: "#ffffff", intensity: 3 }, // a black glow isn't visible, so white
@@ -214,8 +228,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         objectFile: "ChandelierdeZinzin.glb",
         // objectPosition: { x: -0, y: -2, z: 2 },
         objectScale: 1.4,
-        objectRotation:10,
-      }, 
+        objectRotation: 10,
+      },
     ];
     this.stations = configs.map((config) => ({
       ...config,
@@ -267,9 +281,18 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
       if (station.buttonFile) {
         // station.button = new ModelButton({ ...common, file: station.buttonFile });
-        station.button = new ModelButton({ ...common, file: station.buttonFile, glow: station.buttonGlow });
+        station.button = new ModelButton({
+          ...common,
+          file: station.buttonFile,
+          glow: station.buttonGlow,
+        });
       } else {
-        station.button = new Button3D({ ...common, size: 1, height, color: station.color });
+        station.button = new Button3D({
+          ...common,
+          size: 1,
+          height,
+          color: station.color,
+        });
         station.button.mesh.castShadow = true;
         station.button.mesh.receiveShadow = true;
       }
@@ -279,7 +302,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       station.button.mesh.position.z = p.z;
       // Button3D controls its own height (press effect), so y only applies to model buttons.
       if (station.buttonFile) station.button.mesh.position.y = p.y;
-      station.button.mesh.rotation.y = THREE.MathUtils.degToRad(station.buttonRotation ?? 0);
+      station.button.mesh.rotation.y = THREE.MathUtils.degToRad(
+        station.buttonRotation ?? 0,
+      );
 
       this.scene.add(station.button.mesh);
     }
@@ -297,6 +322,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         z: p.z,
         rotation: station.objectRotation ?? 0,
         scale: station.objectScale ?? 1,
+        reverseDelayMsByClip: station.reverseDelayMsByClip ?? {},
         loopWhilePlaying: station.loopWhilePlaying ?? false,
         loopRestartDelayMs: station.loopRestartDelayMs ?? 0,
       });
@@ -320,7 +346,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       relativeTo: "model",
       positions: [
         { x: 3.747, y: 3.176, z: -0.402, offset: { x: 0, y: 0, z: 0 } }, // lighter Base.001
-        { x: 3.312, y: 2.872, z: 1.291, offset: { x: 0, y: 0, z: 0 } },  // lighter Base.002
+        { x: 3.312, y: 2.872, z: 1.291, offset: { x: 0, y: 0, z: 0 } }, // lighter Base.002
       ],
       // OFFSET of the flames (and their lights), in scene units: x = left/right, y = up/down, z = toward/away.
       // "offset" here moves BOTH flames; the "offset" in each line above moves only that one.
@@ -328,18 +354,18 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       markers: false, // true = red balls where the flames start, to check the placement
       // =====================================================================================
 
-      height: 0.55,  // flame height (scene units)
-      width: 0.13,   // flame width
-      blue: 0.5,     // lighter flames: more blue at the base
-      intensity: 2,  // brightness (higher = more bloom glow)
-      light: false,  // the light comes from candle1 / candle2 in Light.js
+      height: 0.55, // flame height (scene units)
+      width: 0.13, // flame width
+      blue: 0.5, // lighter flames: more blue at the base
+      intensity: 2, // brightness (higher = more bloom glow)
+      light: false, // the light comes from candle1 / candle2 in Light.js
 
       // ===== SMOKE (when black mode starts) =====
       smoke: true,
-      smokeHeight: 10,      // ← HEIGHT OF THE SMOKE: how high it rises (scene units)
-      smokeWidth: 0.8,     // how wide it can spread and wander
-      smokeDuration: 6,    // seconds before it's gone
-      smokeOpacity: 0.55,  // 0 = invisible, 1 = thick
+      smokeHeight: 10, // ← HEIGHT OF THE SMOKE: how high it rises (scene units)
+      smokeWidth: 0.8, // how wide it can spread and wander
+      smokeDuration: 6, // seconds before it's gone
+      smokeOpacity: 0.55, // 0 = invisible, 1 = thick
       // ==========================================
     });
     // Flames and smoke go in their own scene, drawn on top AFTER the ambient occlusion
@@ -397,19 +423,24 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
             child.receiveShadow = true;
             // Optional: replace the color of the object's material(s).
             if (config.color) {
-              const materials = Array.isArray(child.material) ? child.material : [child.material];
-              for (const material of materials) material.color?.set(config.color);
+              const materials = Array.isArray(child.material)
+                ? child.material
+                : [child.material];
+              for (const material of materials)
+                material.color?.set(config.color);
             }
           });
           item.group.add(gltf.scene);
 
           if (config.loop && gltf.animations.length > 0) {
             item.mixer = new THREE.AnimationMixer(gltf.scene);
-            for (const clip of gltf.animations) item.mixer.clipAction(clip).play();
+            for (const clip of gltf.animations)
+              item.mixer.clipAction(clip).play();
           }
         },
         undefined,
-        (error) => console.error(`Decor: could not load gltf/${config.file}`, error),
+        (error) =>
+          console.error(`Decor: could not load gltf/${config.file}`, error),
       );
     }
   }
@@ -435,10 +466,13 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
   //   sunlight.shadow.intensity = 0.45;
   //   this.scene.add(ambient, sunlight);
   // }
-  
+
   // All the lights (settings, normal / black groups, fades) are now in Light.js.
   createLights() {
-    this.sceneLights = new Lights({ scene: this.scene, renderer: this.renderer });
+    this.sceneLights = new Lights({
+      scene: this.scene,
+      renderer: this.renderer,
+    });
   }
 
   // createGobo, createAreaSpot, createEnvironment: moved to Light.js
@@ -449,16 +483,18 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
   // If anything is not supported by your version of Three.js, the scene simply renders without it.
   async createPostProcessing() {
     const settings = {
-      ambientOcclusion: true,  // contact shadows
-      bloom: true,             // glow
-      bloomStrength: 0.6,      // how strong the glow is
-      bloomRadius: 0.4,        // how far the glow spreads
-      bloomThreshold: 0.9,     // only things brighter than this glow (lower = more things glow)
+      ambientOcclusion: true, // contact shadows
+      bloom: true, // glow
+      bloomStrength: 0.6, // how strong the glow is
+      bloomRadius: 0.4, // how far the glow spreads
+      bloomThreshold: 0.9, // only things brighter than this glow (lower = more things glow)
     };
 
     try {
-      const PostClass = THREE_WEBGPU.PostProcessing ?? THREE_WEBGPU.RenderPipeline;
-      if (!this.renderer.backend || !PostClass) throw new Error("needs the WebGPURenderer");
+      const PostClass =
+        THREE_WEBGPU.PostProcessing ?? THREE_WEBGPU.RenderPipeline;
+      if (!this.renderer.backend || !PostClass)
+        throw new Error("needs the WebGPURenderer");
 
       const post = new PostClass(this.renderer);
       const scenePass = TSL.pass(this.scene, this.camera);
@@ -466,9 +502,15 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
       if (settings.ambientOcclusion) {
         const { ao } = await import("three/addons/tsl/display/GTAONode.js");
-        scenePass.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView }));
+        scenePass.setMRT(
+          TSL.mrt({ output: TSL.output, normal: TSL.normalView }),
+        );
         const color = scenePass.getTextureNode("output");
-        const aoPass = ao(scenePass.getTextureNode("depth"), scenePass.getTextureNode("normal"), this.camera);
+        const aoPass = ao(
+          scenePass.getTextureNode("depth"),
+          scenePass.getTextureNode("normal"),
+          this.camera,
+        );
         // Darken the image where the occlusion is.
         image = TSL.vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a);
       }
@@ -476,12 +518,20 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // Flames and smoke (CandleFlames.js), added on top after the AO, before the bloom.
       if (this.flameScene) {
         const flamePass = TSL.pass(this.flameScene, this.camera);
-        image = TSL.vec4(image.rgb.add(flamePass.getTextureNode("output").rgb), image.a);
+        image = TSL.vec4(
+          image.rgb.add(flamePass.getTextureNode("output").rgb),
+          image.a,
+        );
       }
 
       if (settings.bloom) {
         const { bloom } = await import("three/addons/tsl/display/BloomNode.js");
-        const bloomPass = bloom(image, settings.bloomStrength, settings.bloomRadius, settings.bloomThreshold);
+        const bloomPass = bloom(
+          image,
+          settings.bloomStrength,
+          settings.bloomRadius,
+          settings.bloomThreshold,
+        );
         image = image.add(bloomPass);
       }
 
@@ -490,7 +540,10 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       console.log("Post-processing: on");
     } catch (error) {
       this.post = null;
-      console.warn("Post-processing: not available, rendering without it.", error);
+      console.warn(
+        "Post-processing: not available, rendering without it.",
+        error,
+      );
     }
   }
 
@@ -558,7 +611,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       if (station.id === "black") this.sceneLights?.setBlackMode(shouldPlay);
       // Black mode: the lighter flames turn into smoke. Back to normal: they light again.
       // (firstUpdate: arriving on the page, no smoke, just the right state.)
-      if (station.id === "black") this.candles?.setLit(!shouldPlay, firstUpdate);
+      if (station.id === "black")
+        this.candles?.setLit(!shouldPlay, firstUpdate);
     }
 
     if (firstUpdate) {
@@ -649,7 +703,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       item.group.traverse((child) => {
         if (!child.isMesh) return;
         child.geometry.dispose();
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        const materials = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
         for (const material of materials) material.dispose();
       });
       item.group.removeFromParent();

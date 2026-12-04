@@ -10,9 +10,10 @@ export default class FbxAnimation {
   // x, y, z: offset of the whole animated object (on top of its Blender position).
   // rotation: turn around the vertical axis, in degrees.
   // constructor({ file, color, path = "gltf/", x = 0, z = 0, scale = 1, reverse = true }) {
-  constructor({ file, color, path = "gltf/", x = 0, y = 0, z = 0, rotation = 0, scale = 1, reverse = true, loopWhilePlaying = false, loopRestartDelayMs = 0 }) {
+  constructor({ file, color, path = "gltf/", x = 0, y = 0, z = 0, rotation = 0, scale = 1, reverse = true, reverseDelayMsByClip = {}, loopWhilePlaying = false, loopRestartDelayMs = 0 }) {
     this.loopWhilePlaying = loopWhilePlaying;
     this.loopRestartDelayMs = loopRestartDelayMs;
+    this.reverseDelayMsByClip = reverseDelayMsByClip;
     this.reverse = reverse && !loopWhilePlaying;
     this.group = new THREE.Group();
     // this.group.position.set(x, 0, z);
@@ -26,6 +27,7 @@ export default class FbxAnimation {
     this.disposed = false;
     this.restartTimer = null;
     this.completedActions = new Set();
+    this.reverseTimers = new Map();
 
     new GLTFLoader().setPath(path).load(file, (gltf) => {
       const object = gltf.scene;
@@ -162,6 +164,11 @@ export default class FbxAnimation {
   setPlaying(playing, instant = false) {
     const wasPlaying = this.playing;
     this.playing = playing;
+    const hasReverseDelays = Object.keys(this.reverseDelayMsByClip).length > 0;
+    if (this.reverse && hasReverseDelays && (wasPlaying !== playing || instant)) {
+      for (const timer of this.reverseTimers.values()) clearTimeout(timer);
+      this.reverseTimers.clear();
+    }
     if (this.loopWhilePlaying && (wasPlaying !== playing || instant)) {
       clearTimeout(this.restartTimer);
       this.restartTimer = null;
@@ -172,6 +179,7 @@ export default class FbxAnimation {
       return;
     }
     if (this.loopWhilePlaying && wasPlaying === playing && !instant) return;
+    if (this.reverse && hasReverseDelays && wasPlaying === playing && !instant) return;
     const restartFinishedCycle = this.loopWhilePlaying
       && playing
       && !wasPlaying
@@ -185,6 +193,21 @@ export default class FbxAnimation {
       }
 
       if (this.reverse) {
+        if (!playing && !instant) {
+          const delay = this.reverseDelayMsByClip[action.getClip().name] ?? 0;
+          if (delay > 0) {
+            action.paused = true;
+            const timer = setTimeout(() => {
+              this.reverseTimers.delete(action);
+              if (this.playing || this.disposed) return;
+              action.timeScale = -1;
+              action.paused = false;
+              action.play();
+            }, delay);
+            this.reverseTimers.set(action, timer);
+            continue;
+          }
+        }
         // Forward when playing, backward to the start when stopped.
         action.timeScale = playing ? 1 : -1;
         action.paused = false;
@@ -231,6 +254,8 @@ export default class FbxAnimation {
     this.disposed = true;
     clearTimeout(this.restartTimer);
     this.restartTimer = null;
+    for (const timer of this.reverseTimers.values()) clearTimeout(timer);
+    this.reverseTimers.clear();
     if (this.mixer) this.mixer.stopAllAction();
     this.group.traverse((child) => {
       if (!child.isMesh) return;

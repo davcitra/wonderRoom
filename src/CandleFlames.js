@@ -28,10 +28,17 @@ import {
 //      recomputed every frame (works even with shape keys).
 // If nothing is found, the console lists the names of the objects in the file.
 //
-// Usage in App.js:
+// Usage in App.js (see createCandles and createPostProcessing there):
 //   this.candles = new CandleFlames({ animation: blackStation.animation, camera: this.camera });
-//   this.scene.add(this.candles.group);
+//   this.flameScene.add(this.candles.group); // flames + smoke: their own scene, added on top of the image
+//   this.scene.add(this.candles.lights);     // the lights: in the main scene, they light the objects
 //   ...every frame, AFTER the animations: this.candles.update(delta);
+// Why a separate scene: each flame is drawn on a flat rectangle. In the main scene, the
+// ambient occlusion (post-processing) sees those rectangles and draws dark boxes around the flames.
+//
+// ON / OUT: by default the flames go out at the END of the animation.
+//   Call candles.setLit(false) to put them out right now (smoke), setLit(true) to relight.
+//   Once setLit() has been called, the animation no longer decides (App.js: black mode).
 //
 // Events (optional): "extinguish" and "relight", e.g. to fade the candle lights.
 // =====================================================================
@@ -57,7 +64,9 @@ export default class CandleFlames extends EventTarget {
   constructor({
     animation,                 // the FbxAnimation of the candelabre (App.js: station.animation)
     camera,                    // the flames turn to face this camera
-    positions = null,          // [{ x, y, z, drop }, ...] = place the flames by hand (see above)
+    positions = null,          // [{ x, y, z, drop, offset }, ...] = place the flames by hand (see above)
+    relativeTo = "scene",      // "model" = positions are in the model's own coordinates: the flames
+                               // follow it when you move / turn / scale it (App.js station settings)
     drop = 0,                  // default "drop" for the positions above (scene units)
     markers = false,           // true = red balls at the flame positions, to help placing them
     anchorName = /flame|flamme/i,          // name of the empties at the wicks
@@ -65,11 +74,22 @@ export default class CandleFlames extends EventTarget {
     // ----- flame -----
     height = 0.3,              // height of each flame (scene units)
     width = 0.08,              // width of each flame
-    offset = { x: 0, y: -0.02, z: 0 }, // shift from the empty / candle top (negative y = flame wraps the wick)
+    offset = { x: 0, y: -0.02, z: 0 }, // shift of ALL flames, in scene units (each position can add its own "offset")
     sway = 0.25,               // 0 = still, 1 = strong draft
     flicker = 0.3,             // 0 = steady, 1 = nervous
     blue = 0.15,               // amount of blue at the base
-    intensity = 1,             // brightness. Your bloom starts at 0.9: lower = less glow
+    intensity = 2,             // brightness of the flame. Your bloom starts at 0.9: higher = more glow
+    coreColor = "#ffe6a8",     // hot centre
+    bodyColor = "#ff6a00",     // main colour
+    edgeColor = "#c81e00",     // outer edge and tip
+    // ----- light given off by each flame -----
+    light = true,              // a PointLight on each flame, flickering with it
+    lightColor = "#ff7a1f",
+    lightIntensity = 3,        // like your old candle lights (candle1 was 4)
+    lightDistance = 0,         // 0 = no limit
+    lightDecay = 2,
+    lightShadows = false,      // true = the flames cast shadows (3 point lights = heavy)
+    lightHeight = 1,           // height of the light above the wick, in flame heights (lower = brighter wax top)
     // ----- smoke -----
     smoke = true,
     smokeHeight = 1.6,
@@ -84,20 +104,25 @@ export default class CandleFlames extends EventTarget {
     this.animation = animation;
     this.camera = camera;
     this.positions = positions;
+    this.relativeTo = relativeTo;
     this.drop = drop;
     this.markers = markers;
     this.anchorName = anchorName;
     this.candleName = candleName;
-    this.settings = { height, width, offset, sway, flicker, blue, intensity, smoke, smokeHeight, smokeWidth, smokeDuration, smokeOpacity, outAt, fadeTime };
+    this.settings = { height, width, offset, sway, flicker, blue, intensity, coreColor, bodyColor, edgeColor, light, lightColor, lightIntensity, lightDistance, lightDecay, lightShadows, lightHeight, smoke, smokeHeight, smokeWidth, smokeDuration, smokeOpacity, outAt, fadeTime };
 
     this.group = new THREE.Group();
     this.group.name = "CandleFlames";
+    this.lights = new THREE.Group(); // the PointLights, to add to the MAIN scene
+    this.lights.name = "CandleFlameLights";
     this.flames = [];
     this.smokes = [];
     this.anchorsFound = false;
     this.lit = true;
     this.lastProgress = null;
     this.currentProgress = 0;
+    this.wanted = null;        // set by setLit(): true = lit, false = out, null = follow the animation
+    this.wantedInstant = false;
     this.time = 0;
     this.geometry = new THREE.PlaneGeometry(1, 1);
     this.geometry.translate(0, 0.5, 0); // origin at the bottom of the plane
@@ -152,13 +177,23 @@ export default class CandleFlames extends EventTarget {
     anchors.forEach((anchor, index) => this.flames.push(this.createFlame(anchor, index)));
   }
 
-  // World position of the bottom of a flame, written into target.
+  // Returns null if the model isn't loaded yet (flame hidden).
   anchorPosition(anchor, target) {
+    const o = this.settings.offset;
     if (anchor.manual) {
       // By hand: goes down by "drop" as the animation advances (the candle melting).
       const p = anchor.manual;
       const drop = p.drop ?? this.drop;
-      return target.set(p.x, p.y - drop * this.currentProgress, p.z);
+      target.set(p.x, p.y - drop * this.currentProgress, p.z);
+      if (this.relativeTo === "model") {
+        // Positions in the model's coordinates: follow the model wherever it is.
+        const model = this.animation?.group?.children[0];
+        if (!model) return null;
+        model.updateWorldMatrix(true, false);
+        target.applyMatrix4(model.matrixWorld);
+      }
+      const own = p.offset ?? { x: 0, y: 0, z: 0 };
+      return target.set(target.x + o.x + (own.x ?? 0), target.y + o.y + (own.y ?? 0), target.z + o.z + (own.z ?? 0));
     }
     if (anchor.top) {
       // Highest point of the candle mesh, with its animation applied.
@@ -169,8 +204,17 @@ export default class CandleFlames extends EventTarget {
     } else {
       anchor.object.getWorldPosition(target);
     }
-    const o = this.settings.offset;
     return target.set(target.x + o.x, target.y + o.y, target.z + o.z);
+  }
+
+  // Where flame number "index" is (scene coordinates), raised by "lift". For lights placed in App.js.
+  // Returns false if that flame isn't placed yet.
+  flamePosition(index, target, lift = 0) {
+    const flame = this.flames[index];
+    if (!flame || !flame.placed) return false;
+    target.copy(flame.position);
+    target.y += lift;
+    return true;
   }
 
   // ----- flame -----
@@ -185,6 +229,9 @@ export default class CandleFlames extends EventTarget {
       blue: uniform(s.blue),
       intensity: uniform(s.intensity),
       alive: uniform(1),
+      core: uniform(new THREE.Color(s.coreColor)),
+      body: uniform(new THREE.Color(s.bodyColor)),
+      edge: uniform(new THREE.Color(s.edgeColor)),
     };
 
     const flame = Fn(() => {
@@ -206,20 +253,22 @@ export default class CandleFlames extends EventTarget {
       // Teardrop: round at the bottom, pointed at the top.
       const w = pow(yy, 0.55).mul(pow(yy.oneMinus(), 1.2)).mul(1.35);
       const d = abs(x).div(w);
-      // Colours: white-gold centre, orange edge, dim heart above the wick, blue base.
-      // (Colours are a bit stronger than real life: AgX tone mapping washes them out.)
-      let col = mix(vec3(1, 0.88, 0.6), vec3(1, 0.58, 0.14), smoothstep(0, 0.65, d));
-      col = mix(col, vec3(1, 0.27, 0.02), clamp(smoothstep(0.6, 1, d).mul(0.85).add(smoothstep(0.7, 1, yy).mul(0.5)), 0, 1));
-      const core = smoothstep(0, 0.6, d).oneMinus().mul(smoothstep(0.04, 0.3, yy).oneMinus());
-      col = mix(col, vec3(0.45, 0.14, 0.03), core.mul(0.8));
+      // Colours: hot core, saturated body, red-orange edge, dark heart above the wick, blue base.
+      // (Stronger than real life on purpose: AgX tone mapping washes colours out.)
+      let col = mix(u.core, u.body, smoothstep(0.0, 0.4, d).add(smoothstep(0.45, 0.9, yy).mul(0.6)).clamp(0, 1));
+      col = mix(col, u.edge, smoothstep(0.62, 0.95, d).add(smoothstep(0.75, 1, yy).mul(0.7)).clamp(0, 1));
+      const core = smoothstep(0, 0.55, d).oneMinus().mul(smoothstep(0.03, 0.26, yy).oneMinus());
+      col = mix(col, vec3(0.35, 0.07, 0.01), core.mul(0.85));
       const b = smoothstep(0, u.blue.mul(0.3).add(0.16), yy).oneMinus().mul(smoothstep(0.2, 1, d).mul(0.55).add(0.45));
-      col = mix(col, vec3(0.12, 0.25, 1), b.mul(0.75));
-      const a = smoothstep(0.7, 1, d).oneMinus()
-        .mul(b.mul(0.6).oneMinus())
-        .mul(smoothstep(0.8, 1, yy).mul(0.6).oneMinus())
+      col = mix(col, vec3(0.05, 0.16, 1), b.mul(0.8));
+      // Brighter in the middle, darker at the edges: more contrast.
+      const glow = smoothstep(1, 0.2, d).mul(0.7).add(0.3);
+      const a = smoothstep(0.85, 1, d).oneMinus()
+        .mul(b.mul(0.55).oneMinus())
+        .mul(smoothstep(0.82, 1, yy).mul(0.7).oneMinus())
         .mul(inside)
         .mul(u.alive);
-      return vec4(col.mul(u.intensity), a);
+      return vec4(col.mul(u.intensity).mul(glow), a);
     });
 
     const material = new MeshBasicNodeMaterial({
@@ -237,7 +286,20 @@ export default class CandleFlames extends EventTarget {
     mesh.frustumCulled = false;
     mesh.visible = false; // shown on the first update, once in place
     this.group.add(mesh);
-    return { anchor, mesh, material, u, alive: 1, position: new THREE.Vector3() };
+
+    let light = null;
+    if (s.light) {
+      light = new THREE.PointLight(s.lightColor, s.lightIntensity, s.lightDistance, s.lightDecay);
+      light.castShadow = s.lightShadows;
+      if (s.lightShadows) {
+        light.shadow.mapSize.set(512, 512);
+        light.shadow.camera.near = 0.05;
+        light.shadow.bias = -0.0005;
+        light.shadow.normalBias = 0.03;
+      }
+      this.lights.add(light);
+    }
+    return { anchor, mesh, material, u, light, alive: 1, position: new THREE.Vector3() };
   }
 
   // ----- smoke -----
@@ -256,7 +318,11 @@ export default class CandleFlames extends EventTarget {
       const t = u.time;
       const y = p.y;
       const x = p.x.sub(0.5).mul(2);
-      // The column wanders more and more as it rises.
+      // ===== SMOKE LOOK: numbers you can change =====
+      // Rising speed of the curls: t.mul(1.2) and t.mul(2) (bigger = faster).
+      // How much it wanders sideways: .mul(0.9) and .mul(0.3) (bigger = more wavy).
+      // Thickness: y.mul(0.3) = how much it widens as it rises, .add(0.05) = thickness at the wick.
+      // Colour: vec3(0.92, 0.92, 0.95) at the end of this function (white-grey).
       const n1 = noise(vec2(y.mul(3).sub(t.mul(1.2)), u.seed));
       const n2 = noise(vec2(y.mul(7).sub(t.mul(2)), u.seed.add(5)));
       const centre = n1.sub(0.5).mul(0.9).add(n2.sub(0.5).mul(0.3)).mul(y);
@@ -292,6 +358,13 @@ export default class CandleFlames extends EventTarget {
     this.smokes.push({ mesh, material, u, age: 0 });
   }
 
+  // ----- on / out from outside (App.js, black mode) -----
+  // instant = true: no smoke, no fade (e.g. when arriving on the page).
+  setLit(lit, instant = false) {
+    this.wanted = lit;
+    this.wantedInstant = instant;
+  }
+
   // ----- every frame -----
 
   // Progress of the candelabre animation, 0 (start) to 1 (end).
@@ -315,17 +388,28 @@ export default class CandleFlames extends EventTarget {
     // ----- on or out? -----
     const progress = this.progress();
     this.currentProgress = progress;
-    if (this.lit && progress >= s.outAt) {
+    let shouldBeLit;
+    let instant;
+    if (this.wanted !== null) {
+      // Decided by App.js (setLit).
+      shouldBeLit = this.wanted;
+      instant = this.wantedInstant || this.lastProgress === null;
+      this.wantedInstant = false;
+    } else {
+      // Decided by the animation: out at its end.
+      shouldBeLit = this.lit ? progress < s.outAt : progress < s.outAt - 0.005;
+      instant = this.lastProgress === null || this.lastProgress < s.outAt - 0.2;
+    }
+    if (this.lit && !shouldBeLit) {
       this.lit = false;
-      // Arriving on the page already at the end: no smoke, the flames are just out.
-      const instant = this.lastProgress === null || this.lastProgress < s.outAt - 0.2;
       for (const flame of this.flames) {
         if (instant) flame.alive = 0;
         else if (s.smoke) this.createSmoke(flame.position, this.smokes.length);
       }
       this.dispatchEvent(new CustomEvent("extinguish", { detail: { instant } }));
-    } else if (!this.lit && progress < s.outAt - 0.005) {
+    } else if (!this.lit && shouldBeLit) {
       this.lit = true;
+      if (instant) for (const flame of this.flames) flame.alive = 1;
       this.dispatchEvent(new CustomEvent("relight"));
     }
     this.lastProgress = progress;
@@ -338,7 +422,12 @@ export default class CandleFlames extends EventTarget {
     const fadeStep = s.fadeTime > 0 ? delta / s.fadeTime : 1;
     for (const flame of this.flames) {
       flame.alive = THREE.MathUtils.clamp(flame.alive + (this.lit ? fadeStep : -fadeStep), 0, 1);
-      this.anchorPosition(flame.anchor, flame.position);
+      flame.placed = this.anchorPosition(flame.anchor, flame.position) !== null;
+      if (!flame.placed) {
+        flame.mesh.visible = false;
+        if (flame.light) flame.light.visible = false;
+        continue;
+      }
 
       const planeWidth = (s.width * PAD) / PEAK;
       const planeHeight = (s.height / 0.91) * (0.35 + 0.65 * flame.alive); // shrinks as it goes out
@@ -348,6 +437,16 @@ export default class CandleFlames extends EventTarget {
       flame.mesh.visible = flame.alive > 0;
       if (flame.marker) flame.marker.position.copy(flame.position);
 
+      // Light: just above the flame, flickering, fading out with it.
+        const lightLift = s.lightHeight;
+      if (flame.light) {
+        const t = this.time * (1 + flame.u.seed.value * 0.05) + flame.u.seed.value;
+        const flick = 1 + (Math.sin(t * 8.3) * 0.06 + Math.sin(t * 17.9) * 0.04 + Math.sin(t * 31.7) * 0.03) * (0.4 + s.flicker * 2);
+        flame.light.intensity = s.lightIntensity * flick * flame.alive;
+        flame.light.position.set(flame.position.x, flame.position.y + s.height * lightLift, flame.position.z);
+        flame.light.visible = flame.alive > 0;
+      }
+
       const u = flame.u;
       u.time.value = this.time;
       u.alive.value = flame.alive;
@@ -355,6 +454,9 @@ export default class CandleFlames extends EventTarget {
       u.flicker.value = s.flicker + (1 - flame.alive) * 0.8; // gutters as it dies
       u.blue.value = s.blue;
       u.intensity.value = s.intensity;
+      u.core.value.set(s.coreColor);
+      u.body.value.set(s.bodyColor);
+      u.edge.value.set(s.edgeColor);
     }
 
     // ----- smoke -----
@@ -378,11 +480,13 @@ export default class CandleFlames extends EventTarget {
     for (const flame of this.flames) {
       flame.material.dispose();
       if (flame.marker) { flame.marker.geometry.dispose(); flame.marker.material.dispose(); }
+      if (flame.light) flame.light.shadow?.dispose?.();
     }
     for (const smoke of this.smokes) smoke.material.dispose();
     this.flames = [];
     this.smokes = [];
     this.geometry.dispose();
     this.group.removeFromParent();
+    this.lights.removeFromParent();
   }
 }

@@ -171,7 +171,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonGlow: { color: "#33ff66", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
-        objectFile: "casque.glb",
+        // objectFile: "casque.glb",
+        objectFile: "CasqueFleur.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
@@ -183,7 +184,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
         buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 3 },
         buttonPosition: { x: 0, y: 0, z: 0 },
-        buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
+        // buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
+        buttonRotation: 0, objectFile: "Stylo.glb", //stylochelou
         objectPosition: { x: 0, y: 0, z: 0 },
         objectRotation: 0,
         objectScale: 1,
@@ -206,7 +208,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonRotation: 0,
         // objectFile: "candelabre.glb",
         // objectFile: "briquet.glb",
-        objectFile: "chandelier.glb",
+        // objectFile: "chandelier.glb",
+        objectFile: "ChandelierdeZinzin.glb",
         // objectPosition: { x: -0, y: -2, z: 2 },
         objectScale: 1.4,
         objectRotation:10,
@@ -307,24 +310,41 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       animation: black.animation,
       camera: this.camera,
 
-      // ===== WHERE THE 3 FLAMES ARE: change x, y, z here =====
-      // Same coordinates as the lights in Light.js (Blender X, Y, Z = here x: X, y: Z, z: -Y).
-      // y = height of the wick. drop = how far the flame goes down while the candle melts.
-      // Start values = the old candle lights: move them until the red balls sit on the wicks.
+      // ===== WHERE THE FLAMES ARE: on top of the 2 lighters of ChandelierdeZinzin.glb =====
+      // In the MODEL's own coordinates (relativeTo: "model"): the flames and the lighter lights
+      // follow the chandelier if you change objectPosition / objectRotation / objectScale above.
+      relativeTo: "model",
       positions: [
-        { x: 2.2, y: 4.7, z: 2.5, drop: 0 },
-        { x: 3.5, y: 4.7, z: 1.6, drop: 0 },
-        { x: 4.9, y: 4.5, z: 0.8, drop: 0 },
+        { x: 3.747, y: 3.176, z: -0.402, offset: { x: 0, y: 0, z: 0 } }, // lighter Base.001
+        { x: 3.312, y: 2.872, z: 1.291, offset: { x: 0, y: 0, z: 0 } },  // lighter Base.002
       ],
-      markers: true, // red balls to help placing the flames. Put false when they're in place.
-      // ========================================================
+      // OFFSET of the flames (and their lights), in scene units: x = left/right, y = up/down, z = toward/away.
+      // "offset" here moves BOTH flames; the "offset" in each line above moves only that one.
+      offset: { x: -0.05, y: 0, z: 0.1 },
+      markers: false, // true = red balls where the flames start, to check the placement
+      // =====================================================================================
 
-      height: 0.3,
-      width: 0.08,
-      offset: { x: 0, y: -0.02, z: 0 },
-      intensity: 1, // around 0.8 = almost no bloom around the flames
+      height: 0.55,  // flame height (scene units)
+      width: 0.13,   // flame width
+      blue: 0.5,     // lighter flames: more blue at the base
+      intensity: 2,  // brightness (higher = more bloom glow)
+      light: false,  // the light comes from candle1 / candle2 in Light.js
+
+      // ===== SMOKE (when black mode starts) =====
+      smoke: true,
+      smokeHeight: 10,      // ← HEIGHT OF THE SMOKE: how high it rises (scene units)
+      smokeWidth: 0.8,     // how wide it can spread and wander
+      smokeDuration: 6,    // seconds before it's gone
+      smokeOpacity: 0.55,  // 0 = invisible, 1 = thick
+      // ==========================================
     });
-    this.scene.add(this.candles.group);
+    // Flames and smoke go in their own scene, drawn on top AFTER the ambient occlusion
+    // (see createPostProcessing): otherwise the AO draws dark boxes around them.
+    this.flameScene = new THREE.Scene();
+    this.flameScene.add(this.candles.group);
+    this.scene.add(this.candles.lights);
+    // The lighter lights (candle1, candle2 in Light.js) sit this high above the flame base.
+    this.lighterLightLift = 0.25;
   }
 
   createDecor() {
@@ -449,6 +469,12 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         image = TSL.vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a);
       }
 
+      // Flames and smoke (CandleFlames.js), added on top after the AO, before the bloom.
+      if (this.flameScene) {
+        const flamePass = TSL.pass(this.flameScene, this.camera);
+        image = TSL.vec4(image.rgb.add(flamePass.getTextureNode("output").rgb), image.a);
+      }
+
       if (settings.bloom) {
         const { bloom } = await import("three/addons/tsl/display/BloomNode.js");
         const bloomPass = bloom(image, settings.bloomStrength, settings.bloomRadius, settings.bloomThreshold);
@@ -526,6 +552,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // The black animation also switches the lights (see the groups in Light.js).
       // if (station.id === "black") this.setBlackMode(shouldPlay);
       if (station.id === "black") this.sceneLights?.setBlackMode(shouldPlay);
+      // Black mode: the lighter flames turn into smoke. Back to normal: they light again.
+      // (firstUpdate: arriving on the page, no smoke, just the right state.)
+      if (station.id === "black") this.candles?.setLit(!shouldPlay, firstUpdate);
     }
 
     if (firstUpdate) {
@@ -546,6 +575,11 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
     }
     // After the animations, so the flames sit on the candles' new positions.
     this.candles?.update(delta);
+    // candle1 / candle2 (Light.js) follow the flames: same place, a bit higher.
+    const lighterLights = this.sceneLights?.lighterLights ?? [];
+    lighterLights.forEach((light, index) => {
+      this.candles?.flamePosition(index, light.position, this.lighterLightLift);
+    });
     for (const item of this.decor) {
       if (item.mixer) item.mixer.update(delta);
     }
@@ -586,6 +620,12 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       }
     } else {
       this.renderer.render(this.scene, this.camera);
+      // Without post-processing: draw the flames on top.
+      if (this.flameScene) {
+        this.renderer.autoClear = false;
+        this.renderer.render(this.flameScene, this.camera);
+        this.renderer.autoClear = true;
+      }
     }
   }
 

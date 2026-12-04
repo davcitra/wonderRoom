@@ -173,28 +173,49 @@ export default class Lights {
       helper: false,       // shows the cone to place it. Put false when it's in the right place.
     });
 
-    // Candle lights: turned off, the shader flames (CandleFlames.js) replace them.
-    // const candle1 = this.createPointLight({
-    //   color: "#ff6709",
-    //   intensity: 4,                  // ≈ Blender watts ÷ 12.6
-    //   position: { x: 2.2, y: 4.7, z: 2.5 },
-    //   decay: 2,
-    //   distance: 0,
-    //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
-    //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-    //   helper: false,
-    // });
+    // ----- WHITE LIGHT OF BLACK MODE: from the RIGHT of the screen, aimed at ChandelierdeZinzin.glb -----
+    // Only on in black mode (see the groups at the bottom). Colour, strength, position: below.
+    // target = the middle of the chandelier, with the scale 1.4 and rotation 10° of the black station (App.js).
+    // If you move the chandelier, move the target with it. helper: true shows the cone.
+    const chandel = this.createSpotLight({
+      color: "#ffffff",
+      intensity: 120,                           // about 9 units away (decay 2): lower if too bright
+      position: { x: 12.2, y: 4, z: -5.8 },     // right of the screen, a bit above
+      target: { x: 5.14, y: 1, z: -1.56 },      // the chandelier
+      angle: 22,          // wide enough for the whole chandelier
+      penumbra: 0.6,      // soft edge
+      decay: 2,
+      distance: 0,
+      castShadow: true,
+      shadow: { mapSize: 2048, near: 0.5, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+      helper: false,
+    });
+
+    // Lighter lights: in the flames on top of the 2 lighters of ChandelierdeZinzin.glb.
+    // Their position is updated every frame by App.js to follow the flames (so the "position"
+    // below is only the starting point). Height above the flame: App.js, lighterLightLift.
+    // On in normal mode, they fade out in black mode, when the flames turn into smoke.
+    const candle1 = this.createPointLight({
+      color: "#ff6709",
+      intensity: 4,                  // ≈ Blender watts ÷ 12.6
+      position: { x: 5.07, y: 4.7, z: -1.47 },   // lighter Base.001
+      decay: 2,
+      distance: 0,
+      castShadow: true,              // careful: point light shadows are expensive (6 directions)
+      shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+      helper: false,
+    });
     //
-    // const candle2 = this.createPointLight({
-    //   color: "#ff5309",
-    //   intensity: 1,                  // ≈ Blender watts ÷ 12.6
-    //   position: { x: 3.5, y: 4.7, z: 1.6 },
-    //   decay: 2,
-    //   distance: 0,
-    //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
-    //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-    //   helper: false,
-    // });
+    const candle2 = this.createPointLight({
+      color: "#ff5309",
+      intensity: 4,                  // same as candle1 (was 1)
+      position: { x: 4.88, y: 4.27, z: 0.98 },   // lighter Base.002
+      decay: 2,
+      distance: 0,
+      castShadow: true,              // careful: point light shadows are expensive (6 directions)
+      shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
+      helper: false,
+    });
     //
     // const candle3 = this.createPointLight({
     //   color: "#ff5309",
@@ -204,8 +225,11 @@ export default class Lights {
     //   distance: 0,
     //   castShadow: true,              // careful: point light shadows are expensive (6 directions)
     //   shadow: { mapSize: 1024, near: 0.05, far: 30, radius: 4, bias: -0.0005, normalBias: 0.03, intensity: 1 },
-    //   helper: false,
+    //   helper: true,
     // });
+
+    // The 2 lighter lights, in the same order as the flames in App.js (createCandles).
+    this.lighterLights = [candle1, candle2];
 
     // ----- Soft light from above and below (the very first "ambient" light) -----
     const ambient = this.createHemisphereLight({
@@ -249,8 +273,9 @@ export default class Lights {
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3],
       // normal: [areaSpot1, areaSpot2, candle1, candle2, candle3, murSpot],
-      normal: [areaSpot1, areaSpot2, murSpot], // candle lights removed (see above)
-      black: [gobo],
+      // normal: [areaSpot1, areaSpot2, murSpot],
+      normal: [areaSpot1, areaSpot2, murSpot, candle1, candle2], // + the 2 lighter lights
+      black: [gobo,chandel],
     });
 
     // Created but not used for now: ambient. Add it to a list above to use it.

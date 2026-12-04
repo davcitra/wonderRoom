@@ -206,8 +206,8 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         // objectFile: "briquet.glb",
         objectFile: "chandelier.glb",
         // objectPosition: { x: -0, y: -2, z: 2 },
-        objectScale: 1.3,
-        // objectRotation:80,
+        objectScale: 1.4,
+        objectRotation:10,
       }, 
     ];
     this.stations = configs.map((config) => ({

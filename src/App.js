@@ -190,7 +190,7 @@ export default class App {
         // buttonGlow: { color: "#4d66ff", intensity: 3 },
         // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
         buttonGlow: {
-          material: "Material.014",
+          material: "BoutonBleu",
           color: "#4d66ff",
           intensity: 5,
         },
@@ -387,7 +387,8 @@ export default class App {
       // { file: "arbre.glb" },
       // { file: "nuage.glb", position: { x: 0, y: 2, z: 0 }, loop: true },
       // { file: "caillou.glb", rotation: 45, scale: 0.5, castShadow: false },
-      { file: "blackbox.glb", color: "#1d0a0a" },
+      // { file: "blackbox.glb", color: "#1d0a0a" },
+      { file: "cube.glb", color: "#1d0a0a" },
       // { file: "MURS.glb" },
       // The wall material is pure black in the file (invisible on a black background):
       // "color" replaces it. A mid grey shows the color of the lights best.

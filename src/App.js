@@ -136,7 +136,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         id: "orange", //orangebasket
         color: "rgb(255, 94, 0)",
         buttonFile: "boutonOrange.glb", // e.g. "bouton-orange.glb"
-        buttonGlow: { color: "#ff5e00", intensity: 3 }, // no material name = materials containing "bouton"
+        buttonGlow: { color: "#ff5e00", intensity: 5 }, // no material name = materials containing "bouton"
         buttonPosition: { x: 0, y: 0, z:0 },
         buttonRotation: 0,
         // objectFile: "basket.glb",
@@ -155,7 +155,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonRotation: 0,
         // Glow of the button, following the switch animation (material name from Blender).
         // buttonGlow: { material: "BoutonRose", color: "#ff00ff", intensity: 3 },
-        buttonGlow: { color: "#ff00ff", intensity: 3 }, // finds "BoutonRose" automatically
+        buttonGlow: { color: "#ff00ff", intensity: 4 }, // finds "BoutonRose" automatically
         // objectFile: "animVoiture.glb",
         objectFile: "coneetvoiture.glb",
         objectPosition: { x: 0, y: 0, z: 0 },
@@ -179,7 +179,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         buttonFile: "boutonbleu.glb",
         // buttonGlow: { color: "#4d66ff", intensity: 3 },
         // The blue switch material is called "Material.014" in Blender (no "bouton" in its name).
-        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 3 },
+        buttonGlow: { material: "Material.014", color: "#4d66ff", intensity: 5 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0, objectFile: "frixiontexture.glb", //stylochelou
         objectPosition: { x: 0, y: 0, z: 0 },
@@ -189,7 +189,7 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
       { id: "red", //raisin
         color: "#851515",
         buttonFile: "boutonrouge.glb",
-        buttonGlow: { color: "#ff1a1a", intensity: 3 },
+        buttonGlow: { color: "#ff1a1a", intensity: 5 },
         buttonPosition: { x: 0, y: 0, z: 0 },
         buttonRotation: 0,
         // objectFile: "corne.glb", }, 
@@ -205,9 +205,9 @@ this.renderer.shadowMap.type = THREE.PCFShadowMap;
         // objectFile: "candelabre.glb",
         // objectFile: "briquet.glb",
         objectFile: "chandelier.glb",
-        // objectPosition: { x: -0, y: -2, z: 2 },
+        objectPosition: { x: 2, y: -2, z:-2 },
         objectScale: 1.4,
-        objectRotation:10,
+        objectRotation:0,
       }, 
     ];
     this.stations = configs.map((config) => ({
